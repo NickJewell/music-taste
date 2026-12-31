@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DiveButton } from "@/components/dive-button";
 import { PlayCircle, usePreview } from "@/components/preview-player";
+import { StarRating } from "@/components/star-rating";
 import { Thread } from "@/components/thread";
 import { artwork } from "@/lib/format";
 import type { Dive } from "@/lib/dives";
@@ -17,7 +18,7 @@ const STEPS: Record<Dive["step"], string> = {
 const EVERY = 2500;
 
 /** A dive as it happens. Songs appear as each one is ready. */
-export function DiveView({ initial }: { initial: Dive }) {
+export function DiveView({ initial, stars }: { initial: Dive; stars: Record<string, number> }) {
   const { stop } = usePreview();
   const [dive, setDive] = useState(initial);
   const [lost, setLost] = useState(false);
@@ -80,6 +81,11 @@ export function DiveView({ initial }: { initial: Dive }) {
           )}
         </div>
       </div>
+      {track && (
+        <div className="mt-2">
+          <StarRating trackId={track.id} title={track.title} initial={stars[track.id] ?? null} />
+        </div>
+      )}
       {track?.tasting_notes?.pitch && (
         <p className="mt-4 text-lg leading-snug font-bold">{track.tasting_notes.pitch}</p>
       )}
@@ -105,7 +111,12 @@ export function DiveView({ initial }: { initial: Dive }) {
         <ul className="blocks flush mt-2">
           {songs.map((s, i) => (
             <Thread key={s.track.id} link={{ song: s.track, reason: s.reason }} last={i === songs.length - 1 && !working}>
-              <DiveButton trackId={s.track.id} label="Dive from here" quiet />
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <StarRating trackId={s.track.id} title={s.track.title} initial={stars[s.track.id] ?? null} />
+                <div>
+                  <DiveButton trackId={s.track.id} label="Dive from here" quiet />
+                </div>
+              </div>
             </Thread>
           ))}
         </ul>

@@ -5,14 +5,15 @@ import { z } from "zod";
 import { DiveView } from "@/components/dive-view";
 import { GoogleSignIn } from "@/components/google-sign-in";
 import { getDive } from "@/lib/dives";
-import { getViewer } from "@/lib/viewer";
+import { getMyStars, getViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Dive" };
 
 async function Load({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const { supabase, userId } = await getViewer();
+  const viewer = await getViewer();
+  const { supabase, userId } = viewer;
   if (!userId) {
     return (
       <div className="space-y-4">
@@ -21,9 +22,9 @@ async function Load({ params }: { params: Promise<{ id: string }> }) {
       </div>
     );
   }
-  const dive = await getDive(supabase, id);
+  const [dive, stars] = await Promise.all([getDive(supabase, id), getMyStars(viewer)]);
   if (!dive) notFound();
-  return <DiveView key={dive.id} initial={dive} />;
+  return <DiveView key={dive.id} initial={dive} stars={stars} />;
 }
 
 export default function DiveResultPage({ params }: PageProps<"/dive/[id]">) {
