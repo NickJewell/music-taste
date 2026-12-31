@@ -1,4 +1,5 @@
 import "server-only";
+import { allRows } from "@/lib/all-rows";
 import { choosePairs } from "@/lib/pairing";
 import { getMyStars, getViewer } from "@/lib/viewer";
 
@@ -19,7 +20,15 @@ export async function getBattlePairs(
 ): Promise<Pair[]> {
   const { supabase, userId } = viewer;
   const [tracks, battles, stars] = await Promise.all([
-    supabase.from("tracks").select("id, global_elo, axes"),
+    allRows<{ id: string; global_elo: number; axes: Record<string, number | null> }>(
+      "tracks",
+      (from, to) =>
+        supabase
+          .from("tracks")
+          .select("id, global_elo, axes", { count: "exact" })
+          .order("id")
+          .range(from, to),
+    ),
     userId
       ? supabase
           .from("elo_matchups")
@@ -30,13 +39,10 @@ export async function getBattlePairs(
       : { data: [], error: null },
     getMyStars(viewer),
   ]);
-  if (tracks.error) throw new Error(`Loading tracks failed: ${tracks.error.message}`);
   if (battles.error) throw new Error(`Loading battles failed: ${battles.error.message}`);
 
   // Songs with blank scores can't teach us anything about taste.
-  const ready = tracks.data.filter((t) =>
-    Object.values(t.axes as Record<string, number | null>).every((v) => v !== null),
-  );
+  const ready = tracks.filter((t) => Object.values(t.axes).every((v) => v !== null));
   const pairs = choosePairs(
     ready,
     battles.data.map((b) => [b.winner_track_id, b.loser_track_id]),

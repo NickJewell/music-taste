@@ -3,10 +3,20 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { GoogleSignIn } from "@/components/google-sign-in";
 import { Stars } from "@/components/stars";
+import { allRows } from "@/lib/all-rows";
 import { artwork } from "@/lib/format";
 import { getViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Your ranking" };
+
+type Ranked = { track_id: string; stars: number | null; wins: number; losses: number; score: number };
+type Track = {
+  id: string;
+  artist: string;
+  title: string;
+  artwork_url: string | null;
+  preview_url: string;
+};
 
 async function Ranking() {
   const { supabase, userId } = await getViewer();
@@ -19,22 +29,32 @@ async function Ranking() {
     );
   }
 
-  const [ranking, tracks] = await Promise.all([
-    supabase
-      .from("personal_rankings")
-      .select("track_id, stars, wins, losses, score")
-      .eq("user_id", userId)
-      .order("score", { ascending: false })
-      .order("track_id"),
-    supabase.from("tracks").select("id, artist, title, artwork_url, preview_url"),
-  ]);
-  if (ranking.error || tracks.error) {
-    console.error("Loading the ranking failed:", ranking.error ?? tracks.error);
-    return <p role="alert">Couldn&apos;t load your ranking right now.</p>;
-  }
+  const loaded = await Promise.all([
+    allRows<Ranked>("the ranking", (from, to) =>
+      supabase
+        .from("personal_rankings")
+        .select("track_id, stars, wins, losses, score", { count: "exact" })
+        .eq("user_id", userId)
+        .order("score", { ascending: false })
+        .order("track_id")
+        .range(from, to),
+    ),
+    allRows<Track>("tracks", (from, to) =>
+      supabase
+        .from("tracks")
+        .select("id, artist, title, artwork_url, preview_url", { count: "exact" })
+        .order("id")
+        .range(from, to),
+    ),
+  ]).catch((error) => {
+    console.error(error);
+    return null;
+  });
+  if (!loaded) return <p role="alert">Couldn&apos;t load your ranking right now.</p>;
+  const [ranking, tracks] = loaded;
 
-  const byId = new Map(tracks.data.map((t) => [t.id, t]));
-  const songs = ranking.data.flatMap((r) => {
+  const byId = new Map(tracks.map((t) => [t.id, t]));
+  const songs = ranking.flatMap((r) => {
     const track = byId.get(r.track_id);
     return track ? [{ ...track, ...r, stars: r.stars === null ? null : Number(r.stars) }] : [];
   });

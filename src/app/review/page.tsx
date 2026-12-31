@@ -1,26 +1,32 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ReviewList, type ReviewTrack } from "@/components/review-list";
+import { allRows } from "@/lib/all-rows";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Review tracks" };
 
 async function Tracks() {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("tracks")
-    .select(
-      "id, artist, title, album, artwork_url, preview_url, scene_family, scene_lineage, axes, tasting_notes, overview, overview_sources, track_genres(is_primary, strength, genres(name))",
-    )
-    .order("scene_family")
-    .order("artist")
-    .returns<ReviewTrack[]>();
+  const tracks = await allRows<ReviewTrack>("tracks", (from, to) =>
+    supabase
+      .from("tracks")
+      .select(
+        "id, artist, title, album, artwork_url, preview_url, scene_family, scene_lineage, axes, tasting_notes, overview, overview_sources, track_genres(is_primary, strength, genres(name))",
+        { count: "exact" },
+      )
+      .order("scene_family")
+      .order("artist")
+      .order("id")
+      .range(from, to)
+      .returns<ReviewTrack[]>(),
+  ).catch((error) => {
+    console.error(error);
+    return null;
+  });
 
-  if (error) {
-    console.error("Loading tracks failed:", error);
-    return <p role="alert">Couldn&apos;t load tracks right now.</p>;
-  }
-  return <ReviewList tracks={data} />;
+  if (!tracks) return <p role="alert">Couldn&apos;t load tracks right now.</p>;
+  return <ReviewList tracks={tracks} />;
 }
 
 export default function ReviewPage() {
