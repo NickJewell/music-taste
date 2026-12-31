@@ -1,0 +1,12 @@
+# Vercel's CLI doesn't follow .gitignore here, so upload only what the app needs.
+/*
+!/src
+!/public
+!/package.json
+!/package-lock.json
+!/next.config.ts
+!/tsconfig.json
+!/eslint.config.mjs
+*.secret
+.env*
+*.csv
