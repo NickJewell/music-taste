@@ -6,6 +6,7 @@ import { Suspense } from "react";
 
 const LINKS = [
   ["/play", "Battle"],
+  ["/for-you", "For you"],
   ["/", "Songs"],
   ["/genres", "Genres"],
   ["/rankings", "Ranking"],
@@ -13,7 +14,7 @@ const LINKS = [
 
 function Links({ path }: { path: string | null }) {
   return (
-    <ul className="mx-auto grid w-full max-w-2xl grid-cols-4">
+    <ul className="mx-auto grid w-full max-w-2xl grid-cols-5">
       {LINKS.map(([href, label]) => {
         const here =
           path === href || !!path?.startsWith(href === "/" ? "/songs/" : `${href}/`);
