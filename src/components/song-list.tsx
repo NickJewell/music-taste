@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PlayCircle, usePreview } from "@/components/preview-player";
 import { StarRating } from "@/components/star-rating";
-import { artwork } from "@/lib/format";
+import { artwork, plain } from "@/lib/format";
 
 export type ListedSong = {
   id: string;
@@ -14,13 +14,23 @@ export type ListedSong = {
   preview_url: string;
   stars: number | null;
   pitch?: string;
+  /** Its place in the list, on pages that rank songs. */
+  rank?: number | null;
+  /** What it's ranked by, such as "1532 points from 4 battles". */
+  measure?: string;
 };
 
 const PAGE = 30;
-const plain = (s: string) =>
-  s.normalize("NFKD").replace(/[\u0300-\u036f'’]/g, "").toLowerCase();
 
-export function SongList({ songs, canRate }: { songs: ListedSong[]; canRate: boolean }) {
+export function SongList({
+  songs,
+  canRate,
+  onRated,
+}: {
+  songs: ListedSong[];
+  canRate: boolean;
+  onRated?: () => void;
+}) {
   const { stop } = usePreview();
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(PAGE);
@@ -78,6 +88,12 @@ export function SongList({ songs, canRate }: { songs: ListedSong[]; canRate: boo
                   </Link>
                 </h2>
                 <p className="text-sm text-muted">{song.artist}</p>
+                {(song.rank || song.measure) && (
+                  <p className="mt-1.5 text-sm font-bold">
+                    {song.rank && <span className="mr-1 text-accent">No. {song.rank}</span>}{" "}
+                    {song.measure}
+                  </p>
+                )}
                 {song.pitch && <p className="mt-1.5 text-sm leading-snug">{song.pitch}</p>}
               </div>
             </div>
@@ -87,7 +103,10 @@ export function SongList({ songs, canRate }: { songs: ListedSong[]; canRate: boo
                   trackId={song.id}
                   title={song.title}
                   initial={song.id in stars ? stars[song.id] : song.stars}
-                  onSaved={(value) => setStars((s) => ({ ...s, [song.id]: value }))}
+                  onSaved={(value) => {
+                    setStars((s) => ({ ...s, [song.id]: value }));
+                    onRated?.();
+                  }}
                 />
               </div>
             )}

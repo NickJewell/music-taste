@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { PlayCircle, StopOnLeave } from "@/components/preview-player";
 import { StarRating } from "@/components/star-rating";
-import { artwork, withItalics } from "@/lib/format";
+import { artwork, genreName, withItalics } from "@/lib/format";
 import { getViewer } from "@/lib/viewer";
 
 type Other = {
@@ -85,7 +85,7 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
     supabase
       .from("tracks")
       .select(
-        "id, itunes_track_id, artist, title, album, artwork_url, preview_url, scene_family, scene_lineage, axes, tasting_notes, overview, track_genres(is_primary, strength, genres(name))",
+        "id, itunes_track_id, artist, title, album, artwork_url, preview_url, scene_family, scene_lineage, axes, tasting_notes, overview, track_genres(is_primary, strength, genres(id, name))",
       )
       .eq("id", id)
       .returns<
@@ -102,7 +102,7 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
           axes: Record<string, number | null>;
           tasting_notes: { pitch?: string; listen_for?: string; palette?: string[] } | null;
           overview: string | null;
-          track_genres: { is_primary: boolean; strength: string; genres: { name: string } }[];
+          track_genres: { is_primary: boolean; strength: string; genres: { id: number; name: string } }[];
         }[]
       >()
       .maybeSingle(),
@@ -153,7 +153,7 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
   const leaves = threads.some((l) => l.song.scene_family !== song.scene_family);
   const genres = song.track_genres
     .toSorted((x, y) => Number(y.is_primary) - Number(x.is_primary) || x.strength.localeCompare(y.strength))
-    .map((g) => g.genres.name);
+    .map((g) => g.genres);
   const search = encodeURIComponent(`${song.artist} ${song.title}`);
   const rank = better && !better.error && better.count !== null ? better.count + 1 : null;
 
@@ -256,7 +256,23 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
           </section>
         )}
 
-        <p className="text-sm text-muted">{genres.join(", ")}</p>
+        {genres.length > 0 && (
+          <section>
+            <h2 className="font-extrabold">Genres</h2>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {genres.map((g) => (
+                <li key={g.id}>
+                  <Link
+                    href={`/genres/${g.id}`}
+                    className="flex min-h-11 items-center rounded-full bg-panel px-4 text-sm font-bold"
+                  >
+                    {genreName(g.name)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section>
           <h2 className="font-extrabold">Play the whole song</h2>
