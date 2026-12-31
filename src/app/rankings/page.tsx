@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { GoogleSignIn } from "@/components/google-sign-in";
+import { PageHead } from "@/components/page-head";
 import { Stars } from "@/components/stars";
 import { allRows } from "@/lib/all-rows";
 import { artwork } from "@/lib/format";
@@ -82,7 +83,8 @@ async function Ranking() {
       </p>
       <Link
         href={`/songs/${first.id}`}
-        className="grid grid-cols-2 overflow-hidden rounded-[1.25rem] bg-panel"
+        data-block="7"
+        className="card leader grid grid-cols-2 overflow-hidden rounded-[1.25rem] bg-panel"
       >
         {first.artwork_url && (
           // Apple already serves these sized, so skip Vercel's image optimizer.
@@ -90,8 +92,8 @@ async function Ranking() {
           <img src={first.artwork_url} alt="" width={600} height={600} className="h-full min-h-48 w-full object-cover" />
         )}
         <span className="flex min-w-0 flex-col justify-end gap-1 p-4">
-          <span className="text-5xl leading-none font-extrabold text-accent">1</span>
-          <span className="text-xl leading-tight font-extrabold break-words">{first.title}</span>
+          <span className="display leader-no text-5xl leading-none font-extrabold text-accent">1</span>
+          <span className="display text-xl leading-tight font-extrabold break-words">{first.title}</span>
           <span className="text-sm text-muted">{first.artist}</span>
           <span className="text-sm text-muted">{Math.round(first.score)} points</span>
           {first.stars !== null && (
@@ -99,10 +101,10 @@ async function Ranking() {
           )}
         </span>
       </Link>
-      <ol start={2} className="mt-5 grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4">
+      <ol start={2} className="rank-list blocks flush mt-5 grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4">
         {rest.map((song, i) => (
-          <li key={song.id}>
-            <Link href={`/songs/${song.id}`} className="block">
+          <li key={song.id} className="card">
+            <Link href={`/songs/${song.id}`} className="rank-link block">
               {song.artwork_url && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -111,17 +113,17 @@ async function Ranking() {
                   width={300}
                   height={300}
                   loading="lazy"
-                  className="aspect-square w-full rounded-xl"
+                  className="rank-art aspect-square w-full rounded-xl"
                 />
               )}
-              <span className="mt-2 flex items-center justify-between gap-1">
-                <span className="text-sm font-extrabold">{i + 2}</span>
+              <span className="rank-meta mt-2 flex items-center justify-between gap-1">
+                <span className="display rank-no text-sm font-extrabold">{i + 2}</span>
                 {song.stars !== null && (
-                  <Stars value={song.stars} label={`${song.stars} stars`} className="h-3.5 w-17.5" />
+                  <Stars value={song.stars} label={`${song.stars} stars`} className="rank-stars h-3.5 w-17.5" />
                 )}
               </span>
-              <span className="mt-1 block text-sm leading-tight font-bold">{song.title}</span>
-              <span className="block text-[0.8125rem] leading-tight text-muted">{song.artist}</span>
+              <span className="display rank-title mt-1 block text-sm leading-tight font-bold">{song.title}</span>
+              <span className="rank-artist block text-[0.8125rem] leading-tight text-muted">{song.artist}</span>
             </Link>
           </li>
         ))}
@@ -133,8 +135,8 @@ async function Ranking() {
 export default function RankingsPage() {
   return (
     <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
-      <h1 className="text-2xl font-extrabold">Your ranking</h1>
-      <p className="mt-1 text-sm text-muted">
+      <PageHead title="Your ranking" />
+      <p className="mb-1 text-sm text-muted">
         Stars set where a song starts. Battles move it up or down.
       </p>
       <Suspense fallback={<p>Loading your ranking…</p>}>

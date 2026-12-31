@@ -1,24 +1,16 @@
 import { Suspense } from "react";
-import { signOut } from "@/app/actions";
 import { GoogleSignIn } from "@/components/google-sign-in";
+import { PageHead } from "@/components/page-head";
 import { SongList } from "@/components/song-list";
 import { allRows } from "@/lib/all-rows";
-import { createClient } from "@/lib/supabase/server";
 import { getMyStars, getViewer } from "@/lib/viewer";
 
-async function Account() {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-
-  if (!data?.claims) return <GoogleSignIn />;
-
-  return (
-    <form action={signOut} className="flex items-center gap-3 text-sm">
-      <span className="hidden text-muted sm:inline">{data.claims.email}</span>
-      <button className="min-h-11 rounded-full border border-muted px-4 font-bold">
-        Sign out
-      </button>
-    </form>
+async function SignIn() {
+  const { userId } = await getViewer();
+  return userId ? null : (
+    <div className="mb-4">
+      <GoogleSignIn />
+    </div>
   );
 }
 
@@ -70,12 +62,10 @@ async function Tracks() {
 export default function Home() {
   return (
     <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
-      <header className="mb-4 flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-extrabold">Music Taste</h1>
-        <Suspense fallback={null}>
-          <Account />
-        </Suspense>
-      </header>
+      <PageHead title="Music Taste" />
+      <Suspense fallback={null}>
+        <SignIn />
+      </Suspense>
       <Suspense fallback={<p>Loading tracks…</p>}>
         <Tracks />
       </Suspense>

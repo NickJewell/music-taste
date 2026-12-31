@@ -1,14 +1,57 @@
 @import "tailwindcss";
 
-/* One look, day and night: plum ground, coral for anything you can act on. */
-:root {
+/*
+  Three looks, chosen in settings and set as data-look on <html>. Everything is built in
+  Late Listening. The other two change these colours and fonts, then rearrange the parts
+  that have a named class: card, battle-…, rank-…, song-… and so on.
+*/
+
+/* Late Listening: plum ground, coral for anything you can act on. */
+:root,
+[data-look="late"] {
   color-scheme: dark;
   --background: #1b1224;
   --foreground: #f7eff5;
   --panel: #2a1d36;
   --muted: #bba8c6;
   --accent: #ff8a73;
+  --star: #ff8a73;
   --off: #5b4869;
+  --body-font: var(--font-hanken), Arial, sans-serif;
+  --display-font: var(--body-font);
+  --display-weight: 800;
+}
+
+/* Liner Notes: ink on white paper, with red kept for the things you press. */
+[data-look="liner"] {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #121212;
+  --panel: #ffffff;
+  --muted: #66625c;
+  --accent: #d92b1c;
+  --star: #121212;
+  --off: #d8d4cd;
+  --hairline: #c9c5be;
+  --body-font: var(--font-newsreader), Georgia, serif;
+  --label-font: var(--font-instrument), Arial, sans-serif;
+  --display-font: var(--body-font);
+  --display-weight: 500;
+}
+
+/* Sleeve: every song is a block of flat colour on black. */
+[data-look="sleeve"] {
+  color-scheme: dark;
+  --background: #101010;
+  --foreground: #ffffff;
+  --panel: #262626;
+  --muted: #c9c9c9;
+  --accent: #ffd800;
+  --star: #ffd800;
+  --off: #5a5a5a;
+  --body-font: var(--font-barlow), Arial, sans-serif;
+  --display-font: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
+  --display-weight: 800;
 }
 
 @theme inline {
@@ -17,17 +60,419 @@
   --color-panel: var(--panel);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-star: var(--star);
   --color-off: var(--off);
   --font-sans: var(--font-hanken);
+}
+
+html {
+  --picked: var(--accent);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-hanken), Arial, sans-serif;
+  font-family: var(--body-font);
 }
 
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
+}
+
+html[data-look="liner"] {
+  & :is(h1, h2, h3, .display) {
+    font-weight: 500;
+  }
+  & :is(.text-sm, button, input, select, summary, nav, .rank-artist, .chip) {
+    font-family: var(--label-font);
+  }
+  & .note {
+    font-family: var(--body-font);
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  & [class*="rounded"]:not(.play, .play *, .rail *) {
+    border-radius: 0;
+  }
+
+  & .page-head {
+    padding-bottom: 0.75rem;
+    border-bottom: 3px solid var(--foreground);
+  }
+  & .page-title {
+    font-size: 2.75rem;
+    font-weight: 400;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+  }
+  & nav[aria-label="Main"] {
+    --accent: var(--foreground);
+    border-top: 1px solid var(--foreground);
+  }
+  & .chip,
+  & input[type="search"] {
+    border: 1px solid var(--foreground);
+  }
+  /* A menu's own border is what keeps its arrow off the edge, so draw the line outside it. */
+  & .menu {
+    box-shadow: 0 0 0 1px var(--foreground);
+  }
+
+  & .card {
+    border-top: 1px solid var(--hairline);
+  }
+  & .card-pad {
+    padding-inline: 0;
+  }
+  & .ruled {
+    border-top: 3px solid var(--foreground);
+    padding: 0.75rem 0 0;
+  }
+
+  & .rail {
+    display: none;
+  }
+  & .thread {
+    display: block;
+  }
+  & .thread .card {
+    margin-block: 0.75rem 0;
+    padding-top: 0.75rem;
+  }
+
+  & .song-title {
+    font-size: min(4.25rem, calc((100vw - 8rem) / (var(--longest) * 0.55)));
+    font-weight: 400;
+    letter-spacing: -0.03em;
+  }
+  & section[aria-label="Your verdict"] {
+    padding-inline: 0;
+  }
+  & .pitch {
+    font-size: 1.6875rem;
+    font-weight: 400;
+    font-style: italic;
+    line-height: 1.18;
+  }
+  & .overview {
+    font-size: 1.125rem;
+    line-height: 1.5;
+  }
+
+  & .leader {
+    border-top: 0;
+    padding-bottom: 1rem;
+  }
+  & .leader-no {
+    font-size: 4.5rem;
+    font-weight: 400;
+    line-height: 0.8;
+  }
+  & .rank-list {
+    display: block;
+    margin-top: 0;
+  }
+  & .rank-link {
+    display: grid;
+    grid-template: "no art title stars" "no art artist stars" / minmax(2rem, auto) 3.25rem minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    padding-block: 0.6rem;
+  }
+  & .rank-meta {
+    display: contents;
+  }
+  & .rank-no {
+    grid-area: no;
+    align-self: center;
+    font-family: var(--display-font);
+    font-size: 1.625rem;
+    font-weight: 400;
+  }
+  & .rank-art {
+    grid-area: art;
+  }
+  & .rank-title {
+    grid-area: title;
+    align-self: end;
+    margin: 0;
+    font-family: var(--display-font);
+    font-size: 1.1875rem;
+  }
+  & .rank-artist {
+    grid-area: artist;
+  }
+  & .rank-stars {
+    grid-area: stars;
+    align-self: center;
+  }
+
+  /* Side by side, like two columns of a page. Too narrow for that on the smallest phones. */
+  @media (min-width: 22.5rem) {
+    & .battle-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.125rem;
+    }
+    & .battle-card {
+      border-top: 0;
+    }
+    & .battle-art {
+      height: auto;
+      aspect-ratio: 1;
+    }
+    & .battle-body {
+      padding: 0.625rem 0 0;
+    }
+    & .battle-head {
+      display: contents;
+    }
+    & .battle-note {
+      -webkit-line-clamp: 4;
+    }
+    & .battle-pick {
+      order: 1;
+      width: 100%;
+      margin-top: auto;
+      padding-inline: 0.5rem;
+    }
+    & .battle-stars {
+      order: 2;
+      margin-top: 0;
+    }
+    /* The stars fill the column, with taller taps to make up for being narrower. */
+    & .battle-stars fieldset {
+      width: 100%;
+      padding-block: 0.3125rem;
+    }
+    & .battle-stars fieldset > span {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 5;
+    }
+  }
+}
+
+html[data-look="sleeve"] {
+  & :is(h1, h2, h3, .display) {
+    font-family: var(--display-font);
+    font-weight: 800;
+    line-height: 0.92;
+    letter-spacing: -0.01em;
+  }
+  & :is(button, summary, nav a, .chip, .battle-pick) {
+    font-family: var(--display-font);
+    font-size: 1.1875rem;
+    font-weight: 800;
+  }
+  & [class*="rounded"] {
+    border-radius: 0;
+  }
+  & .page-title {
+    font-size: 2.5rem;
+  }
+  & .chip {
+    border: 2px solid currentColor;
+  }
+  & nav[aria-label="Main"] {
+    --panel: #101010;
+    border-top: 1px solid #444;
+  }
+
+  /* The colours. A song's block sets the ground and one ink for everything on it. */
+  & :is([data-block="1"], .blocks > :nth-child(7n + 1)) { --block: #b3ad4a; --ink: #101010; }
+  & :is([data-block="2"], .blocks > :nth-child(7n + 2)) { --block: #f2a31b; --ink: #101010; }
+  & :is([data-block="3"], .blocks > :nth-child(7n + 3)) { --block: #d5202f; --ink: #ffffff; }
+  & :is([data-block="4"], .blocks > :nth-child(7n + 4)) { --block: #f4b6c2; --ink: #101010; }
+  & :is([data-block="5"], .blocks > :nth-child(7n + 5)) { --block: #1f3fd1; --ink: #ffffff; }
+  & :is([data-block="6"], .blocks > :nth-child(7n + 6)) { --block: #8fb8de; --ink: #101010; }
+  & :is([data-block="7"], .blocks > :nth-child(7n)) { --block: #ffd800; --ink: #101010; }
+  & :is(.card, .song) {
+    --background: var(--block);
+    --foreground: var(--ink);
+    --panel: var(--block);
+    --muted: var(--ink);
+    --accent: var(--ink);
+    --star: var(--ink);
+    --off: color-mix(in srgb, var(--ink) 28%, var(--block));
+    background: var(--block);
+    color: var(--ink);
+  }
+  & .card h2,
+  & .card h3 {
+    font-size: 1.75rem;
+  }
+
+  /* Blocks run edge to edge and touch. */
+  & .flush {
+    margin-inline: -1rem;
+  }
+  & .flush > * {
+    margin-block: 0;
+  }
+
+  & .song {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 1.25rem;
+  }
+  & .song-body {
+    display: contents;
+  }
+  & .song-body > * {
+    margin-inline: 1.25rem;
+  }
+  & .song-body > header {
+    order: -1;
+    padding: 1.25rem 0 0;
+  }
+  & .song-title {
+    font-size: min(7rem, calc((100vw - 2.5rem) / (var(--longest) * 0.52)));
+    line-height: 0.82;
+    letter-spacing: -0.03em;
+  }
+  & .song-art {
+    margin: 0 0 1.25rem 1.25rem;
+  }
+  & .song-play {
+    right: auto;
+    bottom: 0;
+    left: 0;
+  }
+  & .song-body > section[aria-label="Your verdict"] {
+    padding-inline: 0;
+  }
+  & .song-body > .ruled:not(.threads) {
+    padding: 0;
+  }
+  & .pitch {
+    font-family: var(--display-font);
+    font-size: 1.875rem;
+    font-weight: 600;
+    line-height: 1.04;
+  }
+  & .song-body > .threads {
+    --background: #101010;
+    --foreground: #ffffff;
+    --accent: #ffd800;
+    margin-inline: 0;
+    padding: 1.25rem 1rem;
+    background: var(--background);
+    color: var(--foreground);
+  }
+  & .threads > h2 {
+    margin-bottom: 1rem;
+    font-size: 2.75rem;
+  }
+  & .rail {
+    display: none;
+  }
+  & .thread {
+    display: block;
+  }
+  & .thread .card {
+    margin: 0;
+  }
+
+  & .leader {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    margin-inline: -1rem;
+  }
+  & .leader img {
+    order: 1;
+  }
+  & .leader-no {
+    font-size: 6rem;
+    line-height: 0.8;
+  }
+  & .leader .display:not(.leader-no) {
+    font-size: 2.25rem;
+  }
+  & .rank-list {
+    display: block;
+    margin-top: 0;
+  }
+  & .rank-link {
+    display: grid;
+    grid-template: "no title art" 1fr "no artist art" auto "no stars art" 1fr / minmax(2.5rem, auto) minmax(0, 1fr) 4.5rem;
+    column-gap: 0.75rem;
+    padding: 0.5rem 1rem;
+  }
+  & .rank-meta {
+    display: contents;
+  }
+  & .rank-no {
+    grid-area: no;
+    align-self: center;
+    font-size: 3rem;
+  }
+  & .rank-art {
+    grid-area: art;
+  }
+  & .rank-title {
+    grid-area: title;
+    align-self: end;
+    margin: 0;
+    font-size: 1.5rem;
+  }
+  & .rank-artist {
+    grid-area: artist;
+    margin-block: 0.125rem 0.25rem;
+  }
+  & .rank-stars {
+    grid-area: stars;
+  }
+
+  & .battle-list {
+    gap: 0;
+    margin-inline: -1rem;
+  }
+  & .battle-card {
+    display: grid;
+    grid-template: "name name" auto "art note" 1fr "art pick" auto "stars stars" auto / 9rem minmax(0, 1fr);
+    gap: 0.75rem 0.875rem;
+    padding: 1rem 1rem 0.375rem;
+  }
+  & .battle-body,
+  & .battle-head {
+    display: contents;
+  }
+  & .battle-name {
+    grid-area: name;
+  }
+  & .battle-name h2 {
+    font-size: min(calc(4.5rem * var(--cap)), calc((100vw - 2rem) / (var(--longest) * 0.52)));
+    line-height: 0.86;
+  }
+  & .battle-name p {
+    margin-top: 0.375rem;
+    font-size: 1rem;
+  }
+  & .battle-art {
+    grid-area: art;
+    height: 9rem;
+    aspect-ratio: 1;
+  }
+  & .battle-note {
+    grid-area: note;
+    align-self: start;
+    -webkit-line-clamp: 4;
+  }
+  & .battle-pick {
+    grid-area: pick;
+    align-self: end;
+    font-size: 1.5rem;
+  }
+  & .battle-stars {
+    grid-area: stars;
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 40rem) {
+  html[data-look="sleeve"] .song-title {
+    font-size: min(7rem, calc(34rem / (var(--longest) * 0.52)));
+  }
+  html[data-look="sleeve"] .battle-name h2 {
+    font-size: min(calc(4.5rem * var(--cap)), calc(17.5rem / (var(--longest) * 0.52)));
+  }
 }

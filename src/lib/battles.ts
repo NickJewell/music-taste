@@ -1,7 +1,7 @@
 import "server-only";
 import { allRows } from "@/lib/all-rows";
 import { choosePairs } from "@/lib/pairing";
-import { getMyStars, getViewer } from "@/lib/viewer";
+import type { getViewer } from "@/lib/viewer";
 
 export type Song = {
   id: string;
@@ -19,7 +19,7 @@ export async function getBattlePairs(
   count = 6,
 ): Promise<Pair[]> {
   const { supabase, userId } = viewer;
-  const [tracks, battles, stars] = await Promise.all([
+  const [tracks, battles, ranking] = await Promise.all([
     allRows<{ id: string; global_elo: number; axes: Record<string, number | null> }>(
       "tracks",
       (from, to) =>
@@ -37,14 +37,30 @@ export async function getBattlePairs(
           .order("created_at", { ascending: false })
           .limit(1000)
       : { data: [], error: null },
-    getMyStars(viewer),
+    userId
+      ? allRows<{ track_id: string; stars: number | null; score: number }>(
+          "the ranking",
+          (from, to) =>
+            supabase
+              .from("personal_rankings")
+              .select("track_id, stars, score", { count: "exact" })
+              .eq("user_id", userId)
+              .order("track_id")
+              .range(from, to),
+        )
+      : [],
   ]);
   if (battles.error) throw new Error(`Loading battles failed: ${battles.error.message}`);
 
+  const mine = new Map(ranking.map((r) => [r.track_id, r]));
   // Songs with blank scores can't teach us anything about taste.
   const ready = tracks.filter((t) => Object.values(t.axes).every((v) => v !== null));
   const pairs = choosePairs(
-    ready,
+    ready.map((t) => ({
+      id: t.id,
+      global_elo: t.global_elo,
+      mine: mine.has(t.id) ? Number(mine.get(t.id)!.score) : null,
+    })),
     battles.data.map((b) => [b.winner_track_id, b.loser_track_id]),
     count,
   );
@@ -59,7 +75,7 @@ export async function getBattlePairs(
   const songs = new Map<string, Song>(
     details.data.map(({ tasting_notes, ...t }) => [
       t.id,
-      { ...t, pitch: tasting_notes?.pitch ?? "", stars: stars[t.id] ?? null },
+      { ...t, pitch: tasting_notes?.pitch ?? "", stars: mine.get(t.id)?.stars == null ? null : Number(mine.get(t.id)!.stars) },
     ]),
   );
   return pairs.flatMap(([a, b]) => {

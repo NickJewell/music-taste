@@ -23,7 +23,7 @@ export function Stars({ value, className, label }: { value: number; className: s
         className="absolute inset-0"
         style={{ clipPath: `inset(0 ${100 - value * 20}% 0 0)` }}
       >
-        <Row className="text-accent" />
+        <Row className="text-star" />
       </span>
     </span>
   );

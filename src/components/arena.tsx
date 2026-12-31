@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { GoogleSignIn } from "@/components/google-sign-in";
 import { PlayCircle, usePreview } from "@/components/preview-player";
 import { StarRating } from "@/components/star-rating";
+import { titleFit } from "@/lib/format";
 import type { Pair, Song } from "@/lib/battles";
 import { pairKey } from "@/lib/pairing";
 
@@ -33,8 +34,12 @@ function SongCard({
 }) {
   const name = hidden ? `Song ${letter}` : song.title;
   return (
-    <li className="flex flex-col overflow-hidden rounded-[1.25rem] bg-panel">
-      <div className="relative h-[clamp(8.5rem,21svh,12rem)] sm:aspect-square sm:h-auto">
+    <li
+      data-block={letter === "A" ? 2 : 5}
+      className="card battle-card flex flex-col overflow-hidden rounded-[1.25rem] bg-panel"
+      style={titleFit(name)}
+    >
+      <div className="battle-art relative h-[clamp(8.5rem,21svh,12rem)] sm:aspect-square sm:h-auto">
         {hidden || !song.artwork_url ? (
           <div
             aria-hidden
@@ -55,9 +60,9 @@ function SongCard({
         )}
         <PlayCircle track={song} label={name} className="absolute top-3 right-3 size-14" />
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-4 pb-2">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
+      <div className="battle-body flex flex-1 flex-col gap-1.5 p-4 pb-2">
+        <div className="battle-head flex items-center justify-between gap-3">
+          <div className="battle-name min-w-0">
             <h2 className="text-xl leading-tight font-extrabold break-words">{name}</h2>
             <p className="text-sm text-muted">{hidden ? "Hidden until you vote" : song.artist}</p>
           </div>
@@ -66,17 +71,17 @@ function SongCard({
               type="button"
               disabled={!canPick}
               onClick={onPick}
-              className="min-h-12 shrink-0 rounded-full bg-accent px-6 font-extrabold text-background disabled:opacity-40"
+              className="battle-pick min-h-12 shrink-0 rounded-full bg-accent px-6 font-extrabold text-background disabled:opacity-40"
             >
               Pick {letter}
             </button>
           ) : (
-            picked && <p className="shrink-0 font-extrabold text-accent">Your pick</p>
+            picked && <p className="battle-pick shrink-0 font-extrabold text-accent">Your pick</p>
           )}
         </div>
-        {!hidden && <p className="line-clamp-2 text-sm leading-snug sm:line-clamp-none">{song.pitch}</p>}
+        {!hidden && <p className="note battle-note line-clamp-2 text-sm leading-snug sm:line-clamp-none">{song.pitch}</p>}
         {signedIn && !hidden && (
-          <div className="mt-auto">
+          <div className="battle-stars mt-auto">
             <StarRating
               key={song.id}
               trackId={song.id}
@@ -210,7 +215,7 @@ export function Arena({ initialPairs, signedIn }: { initialPairs: Pair[]; signed
               Play {BLIND_SECONDS} seconds of each song to unlock your vote.
             </p>
           )}
-          <ul key={keyOf(pair)} className="grid gap-4 sm:grid-cols-2">
+          <ul key={keyOf(pair)} className="battle-list grid gap-4 sm:grid-cols-2">
             {pair.map((song, i) => (
               <SongCard
                 key={song.id}

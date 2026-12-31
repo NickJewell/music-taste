@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { PlayCircle, StopOnLeave } from "@/components/preview-player";
 import { StarRating } from "@/components/star-rating";
-import { artwork, genreName, withItalics } from "@/lib/format";
+import { artwork, genreName, titleFit, withItalics } from "@/lib/format";
 import { getViewer } from "@/lib/viewer";
 
 type Other = {
@@ -41,12 +41,12 @@ function paragraphs(text: string) {
 function Thread({ link, last }: { link: { song: Other; reason: string }; last: boolean }) {
   const { song, reason } = link;
   return (
-    <li className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3">
-      <div aria-hidden className="relative">
+    <li className="thread grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3">
+      <div aria-hidden className="rail relative">
         <div className={`absolute top-0 left-2 w-[3px] bg-accent ${last ? "h-16" : "h-full"}`} />
         <div className="absolute top-14 left-[1px] size-[17px] rounded-full bg-accent" />
       </div>
-      <div className="mt-3.5 mb-1.5 grid grid-cols-[6.75rem_minmax(0,1fr)] overflow-hidden rounded-2xl bg-panel">
+      <div className="card mt-3.5 mb-1.5 grid grid-cols-[6.75rem_minmax(0,1fr)] overflow-hidden rounded-2xl bg-panel">
         <div className="relative min-h-28">
           {song.artwork_url && (
             // Apple already serves these sized, so skip Vercel's image optimizer.
@@ -69,7 +69,7 @@ function Thread({ link, last }: { link: { song: Other; reason: string }; last: b
             </Link>
           </h3>
           <p className="mb-1.5 text-sm text-muted">{song.artist}</p>
-          <p className="text-sm leading-snug">{reason}</p>
+          <p className="note text-sm leading-snug">{reason}</p>
         </div>
       </div>
     </li>
@@ -158,9 +158,10 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
   const rank = better && !better.error && better.count !== null ? better.count + 1 : null;
 
   return (
-    <article>
+    // Some looks colour the page, so give each song a colour of its own.
+    <article className="song" data-block={(parseInt(song.id.slice(0, 6), 16) % 7) + 1} style={titleFit(song.title)}>
       <StopOnLeave />
-      <div className="relative">
+      <div className="song-art relative">
         {song.artwork_url && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -171,11 +172,11 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
             className="aspect-square w-full object-cover sm:rounded-[1.25rem]"
           />
         )}
-        <PlayCircle track={song} coral className="absolute right-5 -bottom-8 size-18" />
+        <PlayCircle track={song} coral className="song-play absolute right-5 -bottom-8 size-18" />
       </div>
-      <div className="space-y-5 p-5">
+      <div className="song-body space-y-5 p-5">
         <header className="pr-22">
-          <h1 className="text-4xl leading-none font-extrabold tracking-tight break-words sm:text-5xl">
+          <h1 className="song-title text-4xl leading-none font-extrabold tracking-tight break-words sm:text-5xl">
             {song.title}
           </h1>
           <p className="mt-2 text-lg leading-snug">{song.artist}</p>
@@ -193,17 +194,17 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
         )}
 
         {song.tasting_notes?.pitch && (
-          <p className="text-xl leading-snug font-bold">{song.tasting_notes.pitch}</p>
+          <p className="pitch text-xl leading-snug font-bold">{song.tasting_notes.pitch}</p>
         )}
 
         {threads.length > 0 && (
-          <section>
+          <section className="threads ruled">
             <h2 className="text-2xl leading-tight font-extrabold">
               {leaves && song.scene_family && song.scene_family !== "global"
                 ? `Follow a thread out of ${song.scene_family}`
                 : "Follow a thread"}
             </h2>
-            <ul>
+            <ul className="blocks flush">
               {threads.slice(0, THREADS).map((l, i, all) => (
                 <Thread key={l.song.id} link={l} last={i === all.length - 1} />
               ))}
@@ -213,7 +214,7 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
                 <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-accent">
                   {threads.length - THREADS} more {threads.length - THREADS === 1 ? "thread" : "threads"}
                 </summary>
-                <ul>
+                <ul className="blocks flush">
                   {threads.slice(THREADS).map((l, i, all) => (
                     <Thread key={l.song.id} link={l} last={i === all.length - 1} />
                   ))}
@@ -239,7 +240,7 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
         </dl>
 
         {song.overview && (
-          <div className="space-y-4 leading-relaxed">
+          <div className="overview space-y-4 leading-relaxed">
             {paragraphs(song.overview).map((p) => (
               <p key={p}>{withItalics(p)}</p>
             ))}
@@ -247,7 +248,7 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
         )}
 
         {song.tasting_notes?.listen_for && (
-          <section className="rounded-2xl bg-panel p-4">
+          <section className="ruled rounded-2xl bg-panel p-4">
             <h2 className="font-extrabold">Listen for</h2>
             <p className="mt-1 leading-snug">{withItalics(song.tasting_notes.listen_for)}</p>
             {song.tasting_notes.palette && (
@@ -264,7 +265,7 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
                 <li key={g.id}>
                   <Link
                     href={`/genres/${g.id}`}
-                    className="flex min-h-11 items-center rounded-full bg-panel px-4 text-sm font-bold"
+                    className="chip flex min-h-11 items-center rounded-full bg-panel px-4 text-sm font-bold"
                   >
                     {genreName(g.name)}
                   </Link>
@@ -287,7 +288,7 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
                   href={href}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex min-h-11 items-center rounded-full border border-muted px-4 text-sm font-bold"
+                  className="chip flex min-h-11 items-center rounded-full border border-muted px-4 text-sm font-bold"
                 >
                   {name}
                 </a>

@@ -5,6 +5,16 @@ export function withItalics(text: string) {
     .map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part));
 }
 
+/**
+ * Sizes for looks that set titles as large as they'll go: the longest word has to fit
+ * the line, and long titles start smaller.
+ */
+export const titleFit = (title: string) =>
+  ({
+    "--longest": Math.max(4, ...title.split(/[\s/-]+/).map((w) => w.length)),
+    "--cap": title.length <= 14 ? 1 : title.length <= 28 ? 0.7 : 0.5,
+  }) as React.CSSProperties;
+
 /** Text with accents, apostrophes and capitals removed, for searching. */
 export const plain = (s: string) =>
   s.normalize("NFKD").replace(/[\u0300-\u036f'’]/g, "").toLowerCase();

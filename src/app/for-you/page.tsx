@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { GoogleSignIn } from "@/components/google-sign-in";
+import { PageHead } from "@/components/page-head";
 import { PlayCircle, StopOnLeave } from "@/components/preview-player";
 import { StarRating } from "@/components/star-rating";
 import { artwork } from "@/lib/format";
@@ -45,7 +46,7 @@ function Pick({ pick, stars }: { pick: Recommendation; stars: Record<string, num
       </Link>
       {/* The coral thread from the song they know to the new one. */}
       <div aria-hidden className="ml-[1.40625rem] h-5 w-[3px] bg-accent" />
-      <div className="overflow-hidden rounded-2xl bg-panel">
+      <div className="card overflow-hidden rounded-2xl bg-panel">
         <div className="grid grid-cols-[8.5rem_minmax(0,1fr)]">
           <div className="relative min-h-34">
             {track.artwork_url && (
@@ -68,11 +69,11 @@ function Pick({ pick, stars }: { pick: Recommendation; stars: Record<string, num
               </Link>
             </h2>
             <p className="text-sm text-muted">{track.artist}</p>
-            <p className="mt-1.5 text-sm leading-snug">{reason ?? track.tasting_notes?.pitch}</p>
+            <p className="note mt-1.5 text-sm leading-snug">{reason ?? track.tasting_notes?.pitch}</p>
           </div>
         </div>
         {stars && (
-          <div className="px-3 py-1">
+          <div className="card-pad px-3 py-1">
             <StarRating trackId={track.id} title={track.title} initial={stars[track.id] ?? null} />
           </div>
         )}
@@ -134,7 +135,7 @@ async function Picks() {
     <>
       <StopOnLeave />
       <p className="mb-6 text-sm text-muted">Picked on {date}. New songs arrive overnight.</p>
-      <ol className="space-y-8">
+      <ol className="blocks space-y-8">
         {result.list.recommendations.map((pick) => (
           <Pick key={pick.track.id} pick={pick} stars={stars} />
         ))}
@@ -146,7 +147,7 @@ async function Picks() {
 export default function ForYouPage() {
   return (
     <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
-      <h1 className="mb-1 text-2xl font-extrabold">For you</h1>
+      <PageHead title="For you" />
       <Suspense fallback={<p>Loading your songs…</p>}>
         <Picks />
       </Suspense>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Arena } from "@/components/arena";
+import { PageHead } from "@/components/page-head";
 import { getBattlePairs } from "@/lib/battles";
 import { getViewer } from "@/lib/viewer";
 
@@ -19,7 +20,7 @@ async function Battle() {
 export default function PlayPage() {
   return (
     <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
-      <h1 className="text-2xl font-extrabold">Which do you prefer?</h1>
+      <PageHead title="Which do you prefer?" />
       <Suspense fallback={<p>Loading songs…</p>}>
         <Battle />
       </Suspense>

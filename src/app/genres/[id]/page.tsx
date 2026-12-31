@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { RankedSongs } from "@/components/ranked-songs";
+import { SongList } from "@/components/song-list";
 import { allRows } from "@/lib/all-rows";
 import { genreName } from "@/lib/format";
 import { getGenreTree } from "@/lib/genres";
@@ -19,7 +20,7 @@ type Row = {
   global_battles: number;
   star_count: number;
   star_total: number;
-  track_genres: { genre_id: number }[];
+  track_genres: { genre_id: number; strength: "core" | "related" }[];
 };
 type Mine = { track_id: string; stars: number | null; wins: number; losses: number; score: number };
 
@@ -33,7 +34,7 @@ function Chips({ genres }: { genres: { id: number; name: string; songs: number }
         <li key={g.id}>
           <Link
             href={`/genres/${g.id}`}
-            className="flex min-h-11 items-center gap-2 rounded-full border border-off px-4 text-sm font-bold"
+            className="chip flex min-h-11 items-center gap-2 rounded-full border border-off px-4 text-sm font-bold"
           >
             {genreName(g.name)} <span className="font-normal text-muted">{g.songs}</span>
           </Link>
@@ -58,7 +59,7 @@ async function GenreSongs({ params }: { params: Promise<{ id: string }> }) {
       supabase
         .from("tracks")
         .select(
-          "id, artist, title, artwork_url, preview_url, tasting_notes, global_elo, global_battles, star_count, star_total, track_genres!inner(genre_id)",
+          "id, artist, title, artwork_url, preview_url, tasting_notes, global_elo, global_battles, star_count, star_total, track_genres!inner(genre_id, strength)",
           { count: "exact" },
         )
         .in("track_genres.genre_id", [...tree.family(id)])
@@ -83,7 +84,10 @@ async function GenreSongs({ params }: { params: Promise<{ id: string }> }) {
   ]);
 
   const myVotes = new Map(mine?.map((m) => [m.track_id, m]));
-  const songs = rows.map((t) => {
+  // A song belongs here if the genre, or one inside it, is one of its core genres.
+  // Songs with only a looser tag are listed apart and not ranked.
+  const isCore = (t: Row) => t.track_genres.some((g) => g.strength === "core");
+  const toSong = (t: Row) => {
     const my = myVotes.get(t.id);
     return {
       id: t.id,
@@ -99,13 +103,21 @@ async function GenreSongs({ params }: { params: Promise<{ id: string }> }) {
       starCount: t.star_count,
       starTotal: Number(t.star_total),
     };
-  });
+  };
+  const core = rows.filter(isCore);
+  const songs = core.map(toSong);
+  const related = rows
+    .filter((t) => !isCore(t))
+    .map(toSong)
+    .sort((a, b) => a.artist.localeCompare(b.artist, "en") || a.title.localeCompare(b.title, "en"));
 
   const inside = tree
     .childrenOf(id)
     .map((g) => {
       const family = tree.family(g.id);
-      const count = rows.filter((t) => t.track_genres.some((x) => family.has(x.genre_id))).length;
+      const count = core.filter((t) =>
+        t.track_genres.some((x) => x.strength === "core" && family.has(x.genre_id)),
+      ).length;
       return { id: g.id, name: g.name, songs: count };
     })
     .filter((g) => g.songs > 0)
@@ -125,7 +137,7 @@ async function GenreSongs({ params }: { params: Promise<{ id: string }> }) {
           ))}
         </ol>
       </nav>
-      <h1 className="text-4xl leading-none font-extrabold tracking-tight break-words">
+      <h1 className="page-title text-4xl leading-none font-extrabold tracking-tight break-words">
         {genreName(genre.name)}
       </h1>
 
@@ -145,11 +157,24 @@ async function GenreSongs({ params }: { params: Promise<{ id: string }> }) {
 
       <section aria-label="Songs" className="mt-6">
         {songs.length === 0 ? (
-          <p>No songs here yet.</p>
+          <p>{related.length > 0 ? "No song has this as a core genre yet." : "No songs here yet."}</p>
         ) : (
           <RankedSongs songs={songs} personal={!userId ? "signed-out" : mine ? "loaded" : "failed"} />
         )}
       </section>
+
+      {related.length > 0 && (
+        <section aria-labelledby="also-related" className="ruled mt-10">
+          <h2 id="also-related" className="text-2xl leading-tight font-extrabold">
+            Also related
+          </h2>
+          <p className="mt-1 mb-4 text-sm text-muted">
+            {related.length === 1 ? "1 song has" : `${related.length} songs have`} a touch of this, but
+            other genres at heart.
+          </p>
+          <SongList songs={related} canRate={mine !== null} search={false} />
+        </section>
+      )}
     </>
   );
 }

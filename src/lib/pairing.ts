@@ -1,8 +1,20 @@
-export type Candidate = { id: string; global_elo: number };
+export type Candidate = {
+  id: string;
+  global_elo: number;
+  /** The user's own score for it, or null if they haven't rated or battled it. */
+  mine: number | null;
+};
 
 export const pairKey = (a: string, b: string) => [a, b].sort().join(":");
 
 const CLOSEST = 15;
+
+// What a batch is made of. A contest is between two songs close together in the user's own
+// ranking, mostly near the top. A challenge puts a song they haven't ranked against one of
+// their best. Fresh pairs keep the rest of the catalogue coming through.
+const BATCH = ["contest", "challenge", "contest", "fresh", "contest", "fresh"] as const;
+const CONTENDERS = 6;
+const RANKED_ENOUGH = 10;
 
 function shuffle<T>(items: T[], random: () => number) {
   const list = [...items];
@@ -14,11 +26,10 @@ function shuffle<T>(items: T[], random: () => number) {
 }
 
 /**
- * Picks battles between songs with similar global ELO. Songs this user has
- * battled least come first, pairs they've already battled are skipped, and no
- * song appears twice in one batch.
+ * Battles between songs with similar global ELO. Songs this user has battled least come
+ * first, pairs they've already battled are skipped, and no song appears twice in one batch.
  */
-export function choosePairs(
+function freshPairs(
   songs: Candidate[],
   battled: [string, string][],
   count: number,
@@ -48,6 +59,70 @@ export function choosePairs(
     const second = rivals[Math.floor(random() * rivals.length)];
     pairs.push(random() < 0.5 ? [first.id, second.id] : [second.id, first.id]);
     pool = pool.filter((s) => s !== first && s !== second);
+  }
+  return pairs;
+}
+
+/** Picks one item, each with its own chance. */
+function weighted<T>(items: T[], weight: (item: T, i: number) => number, random: () => number) {
+  const weights = items.map(weight);
+  let left = random() * weights.reduce((a, b) => a + b, 0);
+  return items.find((_, i) => (left -= weights[i]) < 0) ?? items.at(-1);
+}
+
+/** Picks the next battles so that a user's best songs keep having to defend their places. */
+export function choosePairs(
+  songs: Candidate[],
+  battled: [string, string][],
+  count: number,
+  random: () => number = Math.random,
+): [string, string][] {
+  const done = new Set(battled.map(([a, b]) => pairKey(a, b)));
+  const times = new Map<string, number>();
+  for (const id of battled.flat()) times.set(id, (times.get(id) ?? 0) + 1);
+
+  // Shuffled first, so songs on the same score aren't always in the same order.
+  const ranked = shuffle(songs, random)
+    .flatMap((s) => (s.mine === null ? [] : [{ id: s.id, score: s.mine }]))
+    .sort((a, b) => b.score - a.score);
+  if (ranked.length < RANKED_ENOUGH) return freshPairs(songs, battled, count, random);
+
+  const used = new Set<string>();
+  const place = new Map(ranked.map((s, i) => [s.id, i]));
+  // Higher places come up more often. Songs that have already fought a lot come up less.
+  const chance = (s: { id: string }) =>
+    1 / (place.get(s.id)! + CONTENDERS) ** 2 / (1 + (times.get(s.id) ?? 0) / 4);
+  const free = (id: string, rival?: string) =>
+    !used.has(id) && id !== rival && !(rival && done.has(pairKey(id, rival)));
+  const pairs: [string, string][] = [];
+  const add = (a: string, b: string) => {
+    used.add(a).add(b);
+    pairs.push(random() < 0.5 ? [a, b] : [b, a]);
+  };
+
+  for (let i = 0; i < count; i++) {
+    const kind = BATCH[i % BATCH.length];
+    const first =
+      kind === "fresh" ? undefined : weighted(ranked.filter((s) => free(s.id)), chance, random);
+    if (first && kind === "contest") {
+      const rivals = ranked
+        .filter((s) => free(s.id, first.id))
+        .sort((a, b) => Math.abs(a.score - first.score) - Math.abs(b.score - first.score))
+        .slice(0, CONTENDERS);
+      if (rivals.length > 0) {
+        add(first.id, rivals[Math.floor(random() * rivals.length)].id);
+        continue;
+      }
+    }
+    if (first && kind === "challenge") {
+      const unknown = songs.filter((s) => s.mine === null && free(s.id, first.id));
+      if (unknown.length > 0) {
+        add(first.id, unknown[Math.floor(random() * unknown.length)].id);
+        continue;
+      }
+    }
+    const [pair] = freshPairs(songs.filter((s) => free(s.id)), battled, 1, random);
+    if (pair) add(...pair);
   }
   return pairs;
 }

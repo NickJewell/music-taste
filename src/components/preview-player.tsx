@@ -171,7 +171,7 @@ export function PlayCircle({
         type="button"
         onClick={() => toggle(track)}
         aria-label={`${active ? "Pause" : "Play"} preview of ${label ?? track.title}`}
-        className="grid size-full place-items-center rounded-full p-[7%]"
+        className="play grid size-full place-items-center rounded-full p-[7%]"
         style={{
           background: `conic-gradient(${coral ? "var(--foreground)" : "var(--accent)"} ${filled}deg, ${mine !== "idle" ? "var(--off)" : coral ? "var(--accent)" : "var(--foreground)"} 0)`,
         }}

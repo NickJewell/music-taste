@@ -7,7 +7,7 @@ import { orderSongs, SORTS, type Measured, type Sort } from "@/lib/song-order";
 
 // Text under 16px makes iPhones zoom in when a menu is tapped.
 const MENU =
-  "min-h-12 min-w-0 flex-auto rounded-full border-r-[1rem] border-transparent bg-panel bg-clip-border pl-5 text-base font-bold";
+  "menu min-h-12 min-w-0 flex-auto rounded-full border-r-[1rem] border-transparent bg-panel bg-clip-border pl-5 text-base font-bold";
 
 /** A song list the visitor can re-sort. The choice is kept in the address, so it can be shared. */
 export function RankedSongs({

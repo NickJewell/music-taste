@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { genreName, plain } from "@/lib/format";
 
-export type FoundGenre = { id: number; name: string; parent: string | null; songs: number };
+export type FoundGenre = { id: number; name: string; parent: string | null; songs: number; related: number };
 
 const MOST = 40;
 
@@ -46,14 +46,16 @@ export function GenreBrowser({ genres, children }: { genres: FoundGenre[]; child
             <li key={g.id}>
               <Link
                 href={`/genres/${g.id}`}
-                className="flex min-h-14 items-center justify-between gap-4 rounded-2xl bg-panel px-4 py-2"
+                className="chip flex min-h-14 items-center justify-between gap-4 rounded-2xl bg-panel px-4 py-2"
               >
                 <span className="min-w-0">
-                  <span className="block leading-tight font-bold break-words">{genreName(g.name)}</span>
+                  <span className="display block leading-tight font-bold break-words">{genreName(g.name)}</span>
                   {g.parent && <span className="block text-sm text-muted">in {genreName(g.parent)}</span>}
                 </span>
                 <span className="shrink-0 text-sm text-muted">
-                  {g.songs} {g.songs === 1 ? "song" : "songs"}
+                  {g.songs === 0
+                    ? `${g.related} related`
+                    : `${g.songs} ${g.songs === 1 ? "song" : "songs"}`}
                 </span>
               </Link>
             </li>

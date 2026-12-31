@@ -26,10 +26,12 @@ export function SongList({
   songs,
   canRate,
   onRated,
+  search = true,
 }: {
   songs: ListedSong[];
   canRate: boolean;
   onRated?: () => void;
+  search?: boolean;
 }) {
   const { stop } = usePreview();
   const [query, setQuery] = useState("");
@@ -45,27 +47,31 @@ export function SongList({
 
   return (
     <>
-      <label htmlFor="song-search" className="sr-only">
-        Find a song or artist
-      </label>
-      <input
-        id="song-search"
-        type="search"
-        value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          setShown(PAGE);
-        }}
-        placeholder="Find a song or artist"
-        className="min-h-12 w-full rounded-full bg-panel px-5 text-base placeholder:text-muted"
-      />
-      <p role="status" className="my-3 text-sm text-muted">
-        {matches.length === 1 ? "1 song" : `${matches.length} songs`}
-      </p>
-      <ul className="space-y-3">
+      {search && (
+        <>
+          <label htmlFor="song-search" className="sr-only">
+            Find a song or artist
+          </label>
+          <input
+            id="song-search"
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setShown(PAGE);
+            }}
+            placeholder="Find a song or artist"
+            className="min-h-12 w-full rounded-full bg-panel px-5 text-base placeholder:text-muted"
+          />
+          <p role="status" className="my-3 text-sm text-muted">
+            {matches.length === 1 ? "1 song" : `${matches.length} songs`}
+          </p>
+        </>
+      )}
+      <ul className="blocks flush space-y-3">
         {matches.slice(0, shown).map((song) => (
-          <li key={song.id} className="overflow-hidden rounded-2xl bg-panel">
-            <div className="flex gap-4 p-3">
+          <li key={song.id} className="card overflow-hidden rounded-2xl bg-panel">
+            <div className="card-pad flex gap-4 p-3">
               <div className="relative h-28 w-28 shrink-0">
                 {song.artwork_url && (
                   // Apple already serves these sized, so skip Vercel's image optimizer.
@@ -94,11 +100,11 @@ export function SongList({
                     {song.measure}
                   </p>
                 )}
-                {song.pitch && <p className="mt-1.5 text-sm leading-snug">{song.pitch}</p>}
+                {song.pitch && <p className="note mt-1.5 text-sm leading-snug">{song.pitch}</p>}
               </div>
             </div>
             {canRate && (
-              <div className="px-3 pb-1.5">
+              <div className="card-pad px-3 pb-1.5">
                 <StarRating
                   trackId={song.id}
                   title={song.title}
