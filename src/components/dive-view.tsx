@@ -3,18 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DiveButton } from "@/components/dive-button";
+import { Holding } from "@/components/holding";
 import { PlayCircle, usePreview } from "@/components/preview-player";
 import { StarRating } from "@/components/star-rating";
 import { Thread } from "@/components/thread";
 import { artwork } from "@/lib/format";
 import type { Dive } from "@/lib/dives";
 
-const STEPS: Record<Dive["step"], string> = {
-  reading: "Reading up on this song…",
-  writing: "Writing it up…",
-  choosing: "Working out where to go next…",
-  finding: "Finding more songs…",
-};
 const EVERY = 2500;
 
 /** A dive as it happens. Songs appear as each one is ready. */
@@ -90,20 +85,15 @@ export function DiveView({ initial, stars }: { initial: Dive; stars: Record<stri
         <p className="mt-4 text-lg leading-snug font-bold">{track.tasting_notes.pitch}</p>
       )}
 
-      <div role="status" className="mt-4">
-        {working && (
-          <p className="flex items-center gap-3 font-bold">
-            <span aria-hidden className="size-3 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />
-            {lost ? "Lost touch for a moment. Still trying…" : STEPS[dive.step]}
-          </p>
-        )}
+      <div className="mt-4">
+        {working && <Holding dive={dive} lost={lost} />}
         {working && !songs.length && (
-          <p className="mt-1 text-sm text-muted">
+          <p className="mt-3 text-sm text-muted">
             This takes a minute or two. You can leave the page and it will carry on.
           </p>
         )}
         {dive.status === "failed" && (
-          <p>This dive didn&apos;t work out. {track ? "Try it again, or start from another song." : "We couldn't write this song up well enough to add it. Try another version of it, or another song."}</p>
+          <p role="alert">This dive didn&apos;t work out. {track ? "Try it again, or start from another song." : "We couldn't write this song up well enough to add it. Try another version of it, or another song."}</p>
         )}
       </div>
 

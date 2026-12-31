@@ -87,6 +87,40 @@ body {
   }
 }
 
+/* Keeps a dive's page moving while it works. */
+.equaliser i {
+  width: 5px;
+  height: 100%;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: equalise 0.9s ease-in-out infinite alternate;
+
+  &:nth-child(2) { animation-duration: 0.62s; animation-delay: -0.4s; }
+  &:nth-child(3) { animation-duration: 0.78s; animation-delay: -0.15s; }
+  &:nth-child(4) { animation-duration: 0.54s; animation-delay: -0.3s; }
+}
+.holding-word {
+  animation: holding-word 0.35s ease-out;
+}
+@keyframes equalise {
+  from { transform: scaleY(0.2); }
+  to { transform: scaleY(1); }
+}
+@keyframes holding-word {
+  from { opacity: 0; translate: 0 0.4em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .equaliser i {
+    animation: none;
+    transform: scaleY(0.6);
+
+    &:nth-child(even) { transform: scaleY(0.9); }
+  }
+  .holding-word {
+    animation: none;
+  }
+}
+
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;

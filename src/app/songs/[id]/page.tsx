@@ -9,7 +9,7 @@ import { SongLinks } from "@/components/song-links";
 import { StarRating } from "@/components/star-rating";
 import { Thread, type ThreadSong } from "@/components/thread";
 import { artwork, genreName, titleFit, withItalics } from "@/lib/format";
-import { getViewer } from "@/lib/viewer";
+import { getMyStars, getViewer } from "@/lib/viewer";
 
 type Bridge = { track_id: string; tracks: ThreadSong };
 type BridgeLink = { reason: string; similarity: number | null; a: Bridge; b: Bridge };
@@ -37,8 +37,9 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const { supabase, userId } = await getViewer();
-  const [track, bridges, mine] = await Promise.all([
+  const viewer = await getViewer();
+  const { supabase, userId } = viewer;
+  const [track, bridges, mine, stars] = await Promise.all([
     supabase
       .from("tracks")
       .select(
@@ -68,6 +69,11 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
     userId
       ? supabase.from("personal_rankings").select("stars, score").eq("user_id", userId).eq("track_id", id).maybeSingle()
       : null,
+    // Without these the stars would look unrated, so leave them off the linked songs instead.
+    getMyStars(viewer).catch((error) => {
+      console.error("Loading my stars failed:", error);
+      return null;
+    }),
   ]);
   if (track.error) throw new Error(`Loading a song failed: ${track.error.message}`);
   if (!track.data) notFound();
@@ -112,6 +118,8 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
   const genres = song.track_genres
     .toSorted((x, y) => Number(y.is_primary) - Number(x.is_primary) || x.strength.localeCompare(y.strength))
     .map((g) => g.genres);
+  const rate = (s: ThreadSong) =>
+    userId && stars && <StarRating trackId={s.id} title={s.title} initial={stars[s.id] ?? null} />;
   const rank = better && !better.error && better.count !== null ? better.count + 1 : null;
 
   return (
@@ -163,7 +171,9 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
             </h2>
             <ul className="blocks flush">
               {threads.slice(0, THREADS).map((l, i, all) => (
-                <Thread key={l.song.id} link={l} last={i === all.length - 1} />
+                <Thread key={l.song.id} link={l} last={i === all.length - 1}>
+                  {rate(l.song)}
+                </Thread>
               ))}
             </ul>
             {threads.length > THREADS && (
@@ -173,7 +183,9 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
                 </summary>
                 <ul className="blocks flush">
                   {threads.slice(THREADS).map((l, i, all) => (
-                    <Thread key={l.song.id} link={l} last={i === all.length - 1} />
+                    <Thread key={l.song.id} link={l} last={i === all.length - 1}>
+                  {rate(l.song)}
+                </Thread>
                   ))}
                 </ul>
               </details>
