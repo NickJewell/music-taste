@@ -22,3 +22,15 @@ node_modules/
 .next/
 .vercel/
 .claude/settings.local.json
+
+# Next.js build output
+/out/
+/build/
+/coverage
+next-env.d.ts
+*.tsbuildinfo
+npm-debug.log*
+.vercel
+
+# Imported playlists (can contain usernames)
+*.csv
