@@ -19,7 +19,7 @@ async function Battle() {
 export default function PlayPage() {
   return (
     <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
-      <h1 className="mb-2 text-2xl font-semibold">Which do you prefer?</h1>
+      <h1 className="text-2xl font-extrabold">Which do you prefer?</h1>
       <Suspense fallback={<p>Loading songs…</p>}>
         <Battle />
       </Suspense>

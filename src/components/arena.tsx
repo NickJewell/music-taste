@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { GoogleSignIn } from "@/components/google-sign-in";
-import { PlayButton, usePreview } from "@/components/preview-player";
+import { PlayCircle, usePreview } from "@/components/preview-player";
 import { StarRating } from "@/components/star-rating";
 import type { Pair, Song } from "@/lib/battles";
 import { pairKey } from "@/lib/pairing";
@@ -33,12 +33,12 @@ function SongCard({
 }) {
   const name = hidden ? `Song ${letter}` : song.title;
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border p-4">
-      <div className="flex gap-4 sm:flex-col">
+    <li className="flex flex-col overflow-hidden rounded-[1.25rem] bg-panel">
+      <div className="relative h-[clamp(8.5rem,21svh,12rem)] sm:aspect-square sm:h-auto">
         {hidden || !song.artwork_url ? (
           <div
             aria-hidden
-            className="flex h-24 w-24 shrink-0 items-center justify-center rounded-lg bg-foreground/10 text-3xl font-semibold sm:aspect-square sm:h-auto sm:w-full"
+            className="flex h-full items-center justify-center bg-off text-7xl font-extrabold"
           >
             {letter}
           </div>
@@ -50,37 +50,41 @@ function SongCard({
             alt=""
             width={600}
             height={600}
-            className="h-24 w-24 shrink-0 rounded-lg sm:h-auto sm:w-full"
+            className="h-full w-full object-cover object-[50%_30%]"
           />
         )}
-        <div className="min-w-0">
-          <h2 className="font-semibold">{name}</h2>
-          <p className="text-sm opacity-70">{hidden ? "Hidden until you vote" : song.artist}</p>
-          {!hidden && <p className="mt-1 text-sm">{song.pitch}</p>}
-        </div>
+        <PlayCircle track={song} label={name} className="absolute top-3 right-3 size-14" />
       </div>
-      <div className="mt-auto space-y-3">
-        <PlayButton track={song} label={name} />
-        {picked === null ? (
-          <button
-            type="button"
-            disabled={!canPick}
-            onClick={onPick}
-            className="min-h-12 w-full rounded-full bg-foreground px-4 font-medium text-background disabled:opacity-40"
-          >
-            Pick {letter}
-          </button>
-        ) : (
-          picked && <p className="py-2 text-center font-medium">Your pick</p>
-        )}
+      <div className="flex flex-1 flex-col gap-1.5 p-4 pb-2">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-xl leading-tight font-extrabold break-words">{name}</h2>
+            <p className="text-sm text-muted">{hidden ? "Hidden until you vote" : song.artist}</p>
+          </div>
+          {picked === null ? (
+            <button
+              type="button"
+              disabled={!canPick}
+              onClick={onPick}
+              className="min-h-12 shrink-0 rounded-full bg-accent px-6 font-extrabold text-background disabled:opacity-40"
+            >
+              Pick {letter}
+            </button>
+          ) : (
+            picked && <p className="shrink-0 font-extrabold text-accent">Your pick</p>
+          )}
+        </div>
+        {!hidden && <p className="line-clamp-2 text-sm leading-snug sm:line-clamp-none">{song.pitch}</p>}
         {signedIn && !hidden && (
-          <StarRating
-            key={song.id}
-            trackId={song.id}
-            title={song.title}
-            initial={song.stars}
-            onSaved={onRated}
-          />
+          <div className="mt-auto">
+            <StarRating
+              key={song.id}
+              trackId={song.id}
+              title={song.title}
+              initial={song.stars}
+              onSaved={onRated}
+            />
+          </div>
         )}
       </div>
     </li>
@@ -162,18 +166,18 @@ export function Arena({ initialPairs, signedIn }: { initialPairs: Pair[]; signed
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
         <label className="flex min-h-11 items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={blind}
             disabled={revealed !== null}
             onChange={(e) => setBlind(e.target.checked)}
-            className="size-5"
+            className="size-5 accent-accent"
           />
           Blind mode
         </label>
-        <p aria-live="polite" className="text-sm opacity-70">
+        <p aria-live="polite" className="text-sm text-muted">
           {votes === 0 ? "" : votes === 1 ? "1 battle" : `${votes} battles`}
         </p>
       </div>
@@ -224,7 +228,7 @@ export function Arena({ initialPairs, signedIn }: { initialPairs: Pair[]; signed
           <button
             type="button"
             onClick={next}
-            className="mt-4 min-h-11 w-full rounded-full border px-4 text-sm font-medium"
+            className="mt-3 min-h-11 w-full rounded-full px-4 text-sm font-bold text-muted"
           >
             {revealed ? "Next battle" : "Skip this pair"}
           </button>
@@ -239,7 +243,7 @@ export function Arena({ initialPairs, signedIn }: { initialPairs: Pair[]; signed
           <button
             type="button"
             onClick={() => void refill()}
-            className="mt-3 min-h-11 rounded-full border px-4 text-sm font-medium"
+            className="mt-3 min-h-11 rounded-full border border-muted px-4 text-sm font-medium"
           >
             Try again
           </button>

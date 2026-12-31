@@ -20,7 +20,7 @@ export function GoogleSignIn() {
       <button
         type="button"
         onClick={signIn}
-        className="rounded-full border px-4 py-2 text-sm font-medium"
+        className="min-h-11 rounded-full bg-accent px-5 text-sm font-extrabold text-background"
       >
         Sign in with Google
       </button>

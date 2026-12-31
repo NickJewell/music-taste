@@ -146,3 +146,59 @@ export function PlayButton({ track, label }: { track: Playable; label?: string }
     </div>
   );
 }
+
+/** A round play button to sit on artwork, with a ring that fills as the preview plays. */
+export function PlayCircle({
+  track,
+  label,
+  coral = false,
+  className,
+}: {
+  track: Playable;
+  label?: string;
+  /** For the one main play button on a page. */
+  coral?: boolean;
+  className: string;
+}) {
+  const { trackId, status, progress, toggle } = usePreview();
+  const mine = trackId === track.id ? status : "idle";
+  const active = mine === "playing" || mine === "loading";
+  const filled = mine === "idle" ? 0 : progress * 360;
+
+  return (
+    <div className={className}>
+      <button
+        type="button"
+        onClick={() => toggle(track)}
+        aria-label={`${active ? "Pause" : "Play"} preview of ${label ?? track.title}`}
+        className="grid size-full place-items-center rounded-full p-[7%]"
+        style={{
+          background: `conic-gradient(${coral ? "var(--foreground)" : "var(--accent)"} ${filled}deg, ${mine !== "idle" ? "var(--off)" : coral ? "var(--accent)" : "var(--foreground)"} 0)`,
+        }}
+      >
+        <span
+          className={`grid size-full place-items-center rounded-full text-background ${coral ? "bg-accent" : "bg-foreground"} ${mine === "loading" ? "animate-pulse motion-reduce:animate-none" : ""}`}
+        >
+          <svg aria-hidden viewBox="0 0 24 24" className="size-[42%]" fill="currentColor">
+            <path d={active ? "M5 4h5v16H5zM14 4h5v16h-5z" : "M6 3.5v17l14-8.5z"} />
+          </svg>
+        </span>
+      </button>
+      {mine === "failed" && (
+        <p
+          role="alert"
+          className="absolute right-0 bottom-full mb-1 w-28 rounded-lg bg-background p-2 text-xs"
+        >
+          No preview right now.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Stops the music when you leave a page that isn't otherwise a client component. */
+export function StopOnLeave() {
+  const { stop } = usePreview();
+  useEffect(() => stop, [stop]);
+  return null;
+}

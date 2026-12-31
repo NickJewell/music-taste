@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, useSyncExternalStore } from "react";
+import { Stars } from "@/components/stars";
 
 const VALUES = [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
 
@@ -57,19 +58,7 @@ export function StarRating({
       <div className="flex flex-wrap items-center gap-x-2">
         <fieldset disabled={!ready} className="relative">
           <legend className="sr-only">Your rating for {title}</legend>
-          <div aria-hidden className="pointer-events-none flex text-3xl leading-[2.75rem]">
-            {[1, 2, 3, 4, 5].map((n) => (
-              <span key={n} className="relative w-11 text-center">
-                <span className="opacity-25">★</span>
-                <span
-                  className="absolute inset-y-0 left-0 overflow-hidden text-amber-500"
-                  style={{ width: `${Math.max(0, Math.min(1, (stars ?? 0) - n + 1)) * 100}%` }}
-                >
-                  <span className="block w-11">★</span>
-                </span>
-              </span>
-            ))}
-          </div>
+          <Stars value={stars ?? 0} className="pointer-events-none h-11 w-55" />
           <div className="absolute inset-0 flex">
             {VALUES.map((v) => (
               <label
@@ -94,7 +83,7 @@ export function StarRating({
             type="button"
             onClick={() => choose(null)}
             aria-label={`Clear your rating for ${title}`}
-            className="min-h-11 px-2 text-sm underline opacity-70"
+            className="min-h-11 px-2 text-sm underline text-muted"
           >
             Clear
           </button>

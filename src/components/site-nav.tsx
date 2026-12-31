@@ -1,23 +1,50 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 
 const LINKS = [
-  ["/", "Songs"],
   ["/play", "Battle"],
-  ["/rankings", "Your ranking"],
+  ["/", "Songs"],
+  ["/rankings", "Ranking"],
 ] as const;
 
-export function SiteNav() {
+function Links({ path }: { path: string | null }) {
   return (
-    <nav aria-label="Main" className="border-b">
-      <ul className="mx-auto flex w-full max-w-2xl gap-2 px-4 sm:px-6">
-        {LINKS.map(([href, label]) => (
+    <ul className="mx-auto grid w-full max-w-2xl grid-cols-3">
+      {LINKS.map(([href, label]) => {
+        const here = path === href || (href === "/" && !!path?.startsWith("/songs/"));
+        return (
           <li key={href}>
-            <Link href={href} className="flex min-h-11 items-center pr-4 text-sm font-medium">
+            <Link
+              href={href}
+              aria-current={path === href ? "page" : undefined}
+              className={`flex min-h-15 items-center justify-center text-sm font-bold ${here ? "text-accent shadow-[inset_0_3px_0_var(--accent)]" : "text-muted"}`}
+            >
               {label}
             </Link>
           </li>
-        ))}
-      </ul>
+        );
+      })}
+    </ul>
+  );
+}
+
+function CurrentLinks() {
+  return <Links path={usePathname()} />;
+}
+
+/** Tabs along the bottom on phones, where thumbs are, and along the top on wider screens. */
+export function SiteNav() {
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-10 bg-panel pb-[env(safe-area-inset-bottom)] sm:sticky sm:top-0 sm:bottom-auto sm:pb-0"
+    >
+      <Suspense fallback={<Links path={null} />}>
+        <CurrentLinks />
+      </Suspense>
     </nav>
   );
 }

@@ -13,8 +13,8 @@ async function Account() {
 
   return (
     <form action={signOut} className="flex items-center gap-3 text-sm">
-      <span>{data.claims.email}</span>
-      <button className="rounded-full border px-4 py-2 font-medium">
+      <span className="hidden text-muted sm:inline">{data.claims.email}</span>
+      <button className="min-h-11 rounded-full border border-muted px-4 font-bold">
         Sign out
       </button>
     </form>
@@ -47,7 +47,7 @@ async function Tracks() {
       songs={tracks.data.map(({ tasting_notes, ...t }) => ({
         ...t,
         stars: stars?.[t.id] ?? null,
-        note: tasting_notes?.pitch,
+        pitch: tasting_notes?.pitch,
       }))}
     />
   );
@@ -56,8 +56,8 @@ async function Tracks() {
 export default function Home() {
   return (
     <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
-      <header className="mb-8 flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">Music Taste</h1>
+      <header className="mb-4 flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-extrabold">Music Taste</h1>
         <Suspense fallback={null}>
           <Account />
         </Suspense>

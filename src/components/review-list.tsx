@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { withItalics } from "@/lib/format";
 
 export type ReviewTrack = {
   id: string;
@@ -32,13 +33,6 @@ const AXES = [
   ["lyrical_irony", "Irony"],
   ["dynamic_contrast", "Dynamics"],
 ] as const;
-
-// Overviews mark album and film titles with *asterisks*.
-function withItalics(text: string) {
-  return text
-    .split(/\*([^*]+)\*/)
-    .map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part));
-}
 
 function sourceName(url: string) {
   const { hostname, pathname } = new URL(url);

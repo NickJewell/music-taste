@@ -21,7 +21,7 @@ async function Gate() {
 export default function ImportPage() {
   return (
     <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
-      <h1 className="mb-6 text-2xl font-semibold">Import songs</h1>
+      <h1 className="mb-6 text-2xl font-extrabold">Import songs</h1>
       <Suspense fallback={<p>Loading…</p>}>
         <Gate />
       </Suspense>
