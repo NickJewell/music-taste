@@ -13,6 +13,13 @@ export type ReviewTrack = {
   scene_lineage: string | null;
   axes: Record<string, number | null>;
   tasting_notes: { pitch: string; listen_for: string; palette: string[] };
+  overview: string | null;
+  overview_sources: string[];
+  track_genres: {
+    is_primary: boolean;
+    strength: "core" | "related";
+    genres: { name: string };
+  }[];
 };
 
 const AXES = [
@@ -25,6 +32,57 @@ const AXES = [
   ["lyrical_irony", "Irony"],
   ["dynamic_contrast", "Dynamics"],
 ] as const;
+
+// Overviews mark album and film titles with *asterisks*.
+function withItalics(text: string) {
+  return text
+    .split(/\*([^*]+)\*/)
+    .map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part));
+}
+
+function sourceName(url: string) {
+  const { hostname, pathname } = new URL(url);
+  const site = hostname.replace(/^www\./, "");
+  return site === "en.wikipedia.org"
+    ? `Wikipedia: ${decodeURIComponent(pathname.replace("/wiki/", "")).replaceAll("_", " ")}`
+    : site;
+}
+
+function Genres({ tags }: { tags: ReviewTrack["track_genres"] }) {
+  const names = (strength: "core" | "related") =>
+    tags
+      .filter((t) => t.strength === strength)
+      .sort(
+        (a, b) =>
+          Number(b.is_primary) - Number(a.is_primary) ||
+          a.genres.name.localeCompare(b.genres.name),
+      );
+  const core = names("core");
+  const related = names("related");
+
+  return (
+    <div className="mt-3 space-y-2 text-sm">
+      {core.length > 0 && (
+        <ul aria-label="Core genres" className="flex flex-wrap gap-2">
+          {core.map((t) => (
+            <li
+              key={t.genres.name}
+              className={`rounded-full border px-3 py-1 ${t.is_primary ? "bg-foreground text-background" : ""}`}
+            >
+              {t.genres.name}
+              {t.is_primary && <span className="sr-only"> (main genre)</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {related.length > 0 && (
+        <p className="opacity-70">
+          Related: {related.map((t) => t.genres.name).join(", ")}
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function ReviewList({ tracks }: { tracks: ReviewTrack[] }) {
   const [family, setFamily] = useState("all");
@@ -87,7 +145,30 @@ export function ReviewList({ tracks }: { tracks: ReviewTrack[] }) {
               className="mt-3 w-full"
               aria-label={`Preview of ${t.title} by ${t.artist}`}
             />
-            <p className="mt-3">{t.tasting_notes.pitch}</p>
+            <Genres tags={t.track_genres} />
+            {t.overview && (
+              <p className="mt-4 leading-relaxed">{withItalics(t.overview)}</p>
+            )}
+            {t.overview_sources.length > 0 && (
+              <details className="mt-2 text-sm">
+                <summary className="cursor-pointer py-2 opacity-70">Sources</summary>
+                <ul className="space-y-2">
+                  {t.overview_sources.map((url) => (
+                    <li key={url}>
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="break-words underline"
+                      >
+                        {sourceName(url)}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            <p className="mt-4 text-sm">{t.tasting_notes.pitch}</p>
             <p className="mt-2 text-sm">
               <strong>Listen for:</strong> {t.tasting_notes.listen_for}
             </p>

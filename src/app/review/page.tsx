@@ -10,7 +10,7 @@ async function Tracks() {
   const { data, error } = await supabase
     .from("tracks")
     .select(
-      "id, artist, title, album, artwork_url, preview_url, scene_family, scene_lineage, axes, tasting_notes",
+      "id, artist, title, album, artwork_url, preview_url, scene_family, scene_lineage, axes, tasting_notes, overview, overview_sources, track_genres(is_primary, strength, genres(name))",
     )
     .order("scene_family")
     .order("artist")
@@ -28,7 +28,7 @@ export default function ReviewPage() {
     <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
       <h1 className="text-2xl font-semibold">Review tracks</h1>
       <p className="mt-1 mb-6 text-sm opacity-70">
-        Play a preview while you check its notes and scores.
+        Play a preview while you check its overview, genres, notes and scores.
       </p>
       <Suspense fallback={<p>Loading tracks…</p>}>
         <Tracks />
