@@ -335,7 +335,7 @@ PICK_SYSTEM = 'You are a record collector with encyclopaedic, honest knowledge a
 
 
 def write_system(genres):
-    return (HERE / 'writing-guide.md').read_text().replace('{{GENRES}}', ', '.join(genres)).replace('{{FAMILIES}}', ', '.join(FAMILIES))
+    return (ROOT / 'src/lib/dive/writing-guide.md').read_text().replace('{{GENRES}}', ', '.join(genres)).replace('{{FAMILIES}}', ', '.join(FAMILIES))
 
 
 def packet(s):

@@ -4,19 +4,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { PlayCircle, StopOnLeave } from "@/components/preview-player";
+import { DiveButton } from "@/components/dive-button";
+import { SongLinks } from "@/components/song-links";
 import { StarRating } from "@/components/star-rating";
+import { Thread, type ThreadSong } from "@/components/thread";
 import { artwork, genreName, titleFit, withItalics } from "@/lib/format";
 import { getViewer } from "@/lib/viewer";
 
-type Other = {
-  id: string;
-  artist: string;
-  title: string;
-  artwork_url: string | null;
-  preview_url: string;
-  scene_family: string | null;
-};
-type Bridge = { track_id: string; tracks: Other };
+type Bridge = { track_id: string; tracks: ThreadSong };
 type BridgeLink = { reason: string; similarity: number | null; a: Bridge; b: Bridge };
 
 const SCORES = [
@@ -38,44 +33,6 @@ function paragraphs(text: string) {
   return [text.slice(0, middle).trim(), text.slice(middle)];
 }
 
-function Thread({ link, last }: { link: { song: Other; reason: string }; last: boolean }) {
-  const { song, reason } = link;
-  return (
-    <li className="thread grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3">
-      <div aria-hidden className="rail relative">
-        <div className={`absolute top-0 left-2 w-[3px] bg-accent ${last ? "h-16" : "h-full"}`} />
-        <div className="absolute top-14 left-[1px] size-[17px] rounded-full bg-accent" />
-      </div>
-      <div className="card mt-3.5 mb-1.5 grid grid-cols-[6.75rem_minmax(0,1fr)] overflow-hidden rounded-2xl bg-panel">
-        <div className="relative min-h-28">
-          {song.artwork_url && (
-            // Apple already serves these sized, so skip Vercel's image optimizer.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={artwork(song.artwork_url, 300)}
-              alt=""
-              width={300}
-              height={300}
-              loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover"
-            />
-          )}
-          <PlayCircle track={song} className="absolute right-2 bottom-2 size-11" />
-        </div>
-        <div className="p-3.5">
-          <h3 className="text-lg leading-tight font-extrabold">
-            <Link href={`/songs/${song.id}`} className="-my-2.5 block py-2.5 break-words hover:text-accent">
-              {song.title}
-            </Link>
-          </h3>
-          <p className="mb-1.5 text-sm text-muted">{song.artist}</p>
-          <p className="note text-sm leading-snug">{reason}</p>
-        </div>
-      </div>
-    </li>
-  );
-}
-
 async function Song({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
@@ -85,7 +42,7 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
     supabase
       .from("tracks")
       .select(
-        "id, itunes_track_id, artist, title, album, artwork_url, preview_url, scene_family, scene_lineage, axes, tasting_notes, overview, track_genres(is_primary, strength, genres(id, name))",
+        "id, itunes_track_id, artist, title, album, artwork_url, preview_url, scene_family, scene_lineage, knowledge_confidence, axes, tasting_notes, overview, track_genres(is_primary, strength, genres(id, name))",
       )
       .eq("id", id)
       .returns<
@@ -99,6 +56,7 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
           preview_url: string;
           scene_family: string | null;
           scene_lineage: string | null;
+          knowledge_confidence: string | null;
           axes: Record<string, number | null>;
           tasting_notes: { pitch?: string; listen_for?: string; palette?: string[] } | null;
           overview: string | null;
@@ -154,7 +112,6 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
   const genres = song.track_genres
     .toSorted((x, y) => Number(y.is_primary) - Number(x.is_primary) || x.strength.localeCompare(y.strength))
     .map((g) => g.genres);
-  const search = encodeURIComponent(`${song.artist} ${song.title}`);
   const rank = better && !better.error && better.count !== null ? better.count + 1 : null;
 
   return (
@@ -224,6 +181,12 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
           </section>
         )}
 
+        <section className="ruled">
+          <h2 className="text-2xl leading-tight font-extrabold">Dive from here</h2>
+          <p className="mt-1 mb-3 text-sm text-muted">Get up to five songs that lead on from this one.</p>
+          <DiveButton trackId={song.id} signedIn={userId !== null} label="Start a dive" />
+        </section>
+
         <dl className="space-y-2.5 text-sm">
           {SCORES.map(([key, label]) => {
             const score = song.axes[key];
@@ -244,6 +207,11 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
             {paragraphs(song.overview).map((p) => (
               <p key={p}>{withItalics(p)}</p>
             ))}
+            {song.knowledge_confidence === "low" && (
+              <p className="text-sm text-muted">
+                We couldn&apos;t find much written about this song, so treat these notes as a best guess.
+              </p>
+            )}
           </div>
         )}
 
@@ -277,24 +245,7 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
 
         <section>
           <h2 className="font-extrabold">Play the whole song</h2>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {[
-              ["Spotify", `https://open.spotify.com/search/${search}`],
-              ["Apple Music", `https://music.apple.com/gb/song/${song.itunes_track_id}`],
-              ["YouTube Music", `https://music.youtube.com/search?q=${search}`],
-            ].map(([name, href]) => (
-              <li key={name}>
-                <a
-                  href={href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="chip flex min-h-11 items-center rounded-full border border-muted px-4 text-sm font-bold"
-                >
-                  {name}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <SongLinks artist={song.artist} title={song.title} appleId={song.itunes_track_id} />
         </section>
       </div>
     </article>

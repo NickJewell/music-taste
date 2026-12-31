@@ -28,7 +28,7 @@ Exit codes: 0 all good, 1 something is incomplete (see the output), 2 stopped ea
 2. **Candidates:** songs that share one of the seed's three bridge phrases and come from a different genre family. No duplicates, and at most two songs per artist.
 3. **Apple:** the original studio version, with a preview and artwork. Live, karaoke, remix and re-recorded versions are refused.
 4. **Source:** Wikipedia text that is really about the song. No source means no song.
-5. **Writing:** overview, tasting notes, 8 scores, 5 to 10 genres and 3 bridges, following `writing-guide.md`.
+5. **Writing:** overview, tasting notes, 8 scores, 5 to 10 genres and 3 bridges, following `src/lib/dive/writing-guide.md`, which the app's music dives use too.
 6. **Checks:** format, style and copying are checked by script. A separate fact-check compares every claim with the source and corrects or drops it.
 7. **Bridges:** embedded with the same model as the rest. The link to the seed must be at least as close as the weakest link confirmed by hand.
 8. **Loading:** songs load a few at a time, and only when complete. Rejected songs are replaced, over up to five rounds per seed.

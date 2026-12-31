@@ -7,6 +7,8 @@ import { Suspense } from "react";
 const LINKS = [
   ["/play", "Battle"],
   ["/for-you", "For you"],
+  ["/dive", "Dive"],
+  ["/explore", "Map"],
   ["/", "Songs"],
   ["/genres", "Genres"],
   ["/rankings", "Ranking"],
@@ -14,7 +16,7 @@ const LINKS = [
 
 function Links({ path }: { path: string | null }) {
   return (
-    <ul className="mx-auto grid w-full max-w-2xl grid-cols-5">
+    <ul className="mx-auto grid w-full max-w-2xl grid-cols-7">
       {LINKS.map(([href, label]) => {
         const here =
           path === href || !!path?.startsWith(href === "/" ? "/songs/" : `${href}/`);
@@ -23,7 +25,7 @@ function Links({ path }: { path: string | null }) {
             <Link
               href={href}
               aria-current={path === href ? "page" : undefined}
-              className={`flex min-h-15 items-center justify-center text-sm font-bold ${here ? "text-accent shadow-[inset_0_3px_0_var(--accent)]" : "text-muted"}`}
+              className={`flex min-h-15 items-center justify-center text-[clamp(0.6875rem,3.1vw,0.875rem)] font-bold ${here ? "text-accent shadow-[inset_0_3px_0_var(--accent)]" : "text-muted"}`}
             >
               {label}
             </Link>
