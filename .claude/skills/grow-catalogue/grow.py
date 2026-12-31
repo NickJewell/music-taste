@@ -152,6 +152,36 @@ def song_key(artist, title):
 # ---------- finding songs ----------
 BAD_VERSION = r'\blive\b|karaoke|tribute|re-?record|in the style of|made famous|cover version|instrumental version|\bdemo\b|remix|\bedit\b.*\bmix\b|sped up|slowed|acoustic version|alternate|rehearsal|outtake|workout|lullaby rendition|8-bit|piano version|taylor.s version|session'
 
+# Refused when they appear in the song's own name, unless we asked for them. An album called "Bonus Track Version" is fine.
+OTHER_TAKE = r'instrumental|en vivo|en directo|ao vivo|sing-?a-?long|revisited|alternat\w*|\btake \d+|work in progress|rough mix|early mix|a ?cap+ella|re-?edit|(?:exclusive|expanded) version|\bdub\b|extended|\bclub\b|\bunplugged\b|\bre-?work'
+# Mixes that are the ordinary release under another name. A mix named after anyone or anything else is refused.
+PLAIN_MIX = r'(?:original|single|album|mono|stereo|radio|special|us|u s|uk|7|inch|version|edit|mix|remaster(?:ed)?|\d{4} remaster(?:ed)?|\s)+'
+# Labels that don't change what you hear.
+HARMLESS = r'remaster|single version|album version|original|\bmono\b|stereo|\bfeat|\bft\b|featuring|\bwith\b|explicit'
+
+
+def extras_of(name):
+    """The bracketed and dashed parts of a song name."""
+    return re.findall(r'[\(\[]([^\)\]]*)[\)\]]', name) + re.findall(r'\s[-–]\s+(.*)$', name)
+
+
+def wrong_take(name, title):
+    """True if Apple's name marks a different recording from the one asked for."""
+    asked = norm(title)
+    for x in extras_of(name):
+        if norm(x) in asked:
+            continue
+        if any(norm(m[0]) not in asked for m in re.finditer(OTHER_TAKE, x, re.I)):
+            return True
+        if re.search(r'\bmix\b', x, re.I) and not re.fullmatch(PLAIN_MIX, norm(x)):
+            return True
+    return False
+
+
+def labelled(name, title):
+    """True if the name carries an extra we can't vouch for, so a plainer match should win."""
+    return any(norm(x) not in norm(title) and not re.search(HARMLESS, x, re.I) for x in extras_of(name))
+
 
 def on_apple(artist, title):
     apple.wait()
@@ -167,8 +197,10 @@ def on_apple(artist, title):
         extras = (r['trackName'] + ' ' + r.get('collectionName', '')).lower()
         if any(m[0] not in title.lower() for m in re.finditer(BAD_VERSION, extras, re.I)):
             continue
+        if wrong_take(r['trackName'], title):
+            continue
         compilation = bool(re.search(r"greatest|best of|hits|collection|essential|anthology|now that|various|100 |ultimate|gold\b", r.get('collectionName', ''), re.I)) or 'various' in r.get('collectionArtistName', '').lower()
-        rank = (compilation, r.get('releaseDate', '9999')[:10])
+        rank = (labelled(r['trackName'], title), compilation, r.get('releaseDate', '9999')[:10])
         if best is None or rank < best[0]:
             best = (rank, r)
     if not best:
