@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { signOut } from "@/app/actions";
 import { GoogleSignIn } from "@/components/google-sign-in";
+import { SongList } from "@/components/song-list";
 import { createClient } from "@/lib/supabase/server";
+import { getMyStars, getViewer } from "@/lib/viewer";
 
 async function Account() {
   const supabase = await createClient();
@@ -20,55 +22,40 @@ async function Account() {
 }
 
 async function Tracks() {
-  const supabase = await createClient();
-  const { data: tracks, error } = await supabase
-    .from("tracks")
-    .select("id, artist, title, artwork_url, preview_url, tasting_notes")
-    .order("artist")
-    .limit(25);
+  const viewer = await getViewer();
+  const [tracks, stars] = await Promise.all([
+    viewer.supabase
+      .from("tracks")
+      .select("id, artist, title, artwork_url, preview_url, tasting_notes")
+      .order("artist"),
+    getMyStars(viewer).catch((error) => {
+      console.error(error);
+      return null;
+    }),
+  ]);
 
-  if (error) {
-    console.error("Loading tracks failed:", error);
+  if (tracks.error) {
+    console.error("Loading tracks failed:", tracks.error);
     return <p role="alert">Couldn&apos;t load tracks right now.</p>;
   }
-  if (tracks.length === 0) return <p>No tracks yet.</p>;
+  if (tracks.data.length === 0) return <p>No tracks yet.</p>;
 
   return (
-    <ul className="space-y-6">
-      {tracks.map((track) => (
-        <li key={track.id} className="flex gap-4">
-          {track.artwork_url && (
-            // Apple already serves these sized, so skip Vercel's image optimizer.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={track.artwork_url}
-              alt=""
-              width={96}
-              height={96}
-              className="h-24 w-24 rounded"
-            />
-          )}
-          <div className="min-w-0 flex-1">
-            <h2 className="font-semibold">{track.title}</h2>
-            <p className="text-sm opacity-70">{track.artist}</p>
-            <p className="mt-1 text-sm">{track.tasting_notes?.pitch}</p>
-            <audio
-              controls
-              preload="none"
-              src={track.preview_url}
-              className="mt-2 w-full"
-              aria-label={`Preview of ${track.title}`}
-            />
-          </div>
-        </li>
-      ))}
-    </ul>
+    <SongList
+      // Hide the stars if they didn't load, so a saved rating can't look blank.
+      canRate={viewer.userId !== null && stars !== null}
+      songs={tracks.data.map(({ tasting_notes, ...t }) => ({
+        ...t,
+        stars: stars?.[t.id] ?? null,
+        note: tasting_notes?.pitch,
+      }))}
+    />
   );
 }
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-xl p-6">
+    <main className="mx-auto w-full max-w-2xl p-4 sm:p-6">
       <header className="mb-8 flex items-center justify-between gap-4">
         <h1 className="text-xl font-semibold">Music Taste</h1>
         <Suspense fallback={null}>

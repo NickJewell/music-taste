@@ -1,0 +1,252 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { GoogleSignIn } from "@/components/google-sign-in";
+import { PlayButton, usePreview } from "@/components/preview-player";
+import { StarRating } from "@/components/star-rating";
+import type { Pair, Song } from "@/lib/battles";
+import { pairKey } from "@/lib/pairing";
+
+const BLIND_SECONDS = 5;
+type Vote = { battleId: string; winnerId: string; loserId: string };
+
+const keyOf = ([a, b]: Pair) => pairKey(a.id, b.id);
+
+function SongCard({
+  song,
+  letter,
+  hidden,
+  canPick,
+  picked,
+  signedIn,
+  onPick,
+  onRated,
+}: {
+  song: Song;
+  letter: "A" | "B";
+  hidden: boolean;
+  canPick: boolean;
+  picked: boolean | null;
+  signedIn: boolean;
+  onPick: () => void;
+  onRated: (stars: number | null) => void;
+}) {
+  const name = hidden ? `Song ${letter}` : song.title;
+  return (
+    <li className="flex flex-col gap-3 rounded-2xl border p-4">
+      <div className="flex gap-4 sm:flex-col">
+        {hidden || !song.artwork_url ? (
+          <div
+            aria-hidden
+            className="flex h-24 w-24 shrink-0 items-center justify-center rounded-lg bg-foreground/10 text-3xl font-semibold sm:aspect-square sm:h-auto sm:w-full"
+          >
+            {letter}
+          </div>
+        ) : (
+          // Apple already serves these sized, so skip Vercel's image optimizer.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={song.artwork_url}
+            alt=""
+            width={600}
+            height={600}
+            className="h-24 w-24 shrink-0 rounded-lg sm:h-auto sm:w-full"
+          />
+        )}
+        <div className="min-w-0">
+          <h2 className="font-semibold">{name}</h2>
+          <p className="text-sm opacity-70">{hidden ? "Hidden until you vote" : song.artist}</p>
+          {!hidden && <p className="mt-1 text-sm">{song.pitch}</p>}
+        </div>
+      </div>
+      <div className="mt-auto space-y-3">
+        <PlayButton track={song} label={name} />
+        {picked === null ? (
+          <button
+            type="button"
+            disabled={!canPick}
+            onClick={onPick}
+            className="min-h-12 w-full rounded-full bg-foreground px-4 font-medium text-background disabled:opacity-40"
+          >
+            Pick {letter}
+          </button>
+        ) : (
+          picked && <p className="py-2 text-center font-medium">Your pick</p>
+        )}
+        {signedIn && !hidden && (
+          <StarRating
+            key={song.id}
+            trackId={song.id}
+            title={song.title}
+            initial={song.stars}
+            onSaved={onRated}
+          />
+        )}
+      </div>
+    </li>
+  );
+}
+
+export function Arena({ initialPairs, signedIn }: { initialPairs: Pair[]; signedIn: boolean }) {
+  const { heard, status, trackId, stop } = usePreview();
+  const [pairs, setPairs] = useState(initialPairs);
+  const [stars, setStars] = useState<Record<string, number | null>>({});
+  const [blind, setBlind] = useState(false);
+  const [revealed, setRevealed] = useState<string | null>(null);
+  const [votes, setVotes] = useState(0);
+  const [unsaved, setUnsaved] = useState<Vote[]>([]);
+  const [noMore, setNoMore] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const seen = useRef(new Set(initialPairs.map(keyOf)));
+  const loading = useRef(false);
+
+  useEffect(() => stop, [stop]);
+
+  async function refill() {
+    if (loading.current) return;
+    loading.current = true;
+    setLoadFailed(false);
+    try {
+      const response = await fetch("/api/battle-pairs");
+      if (!response.ok) throw new Error();
+      const more: Pair[] = await response.json();
+      const fresh = more.filter((p) => !seen.current.has(keyOf(p)));
+      fresh.forEach((p) => seen.current.add(keyOf(p)));
+      setPairs((now) => [...now, ...fresh]);
+      setNoMore(more.length === 0);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      loading.current = false;
+    }
+  }
+
+  async function save(vote: Vote) {
+    setUnsaved((list) => list.filter((v) => v.battleId !== vote.battleId));
+    try {
+      const response = await fetch("/api/elo-vote", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(vote),
+        keepalive: true,
+      });
+      if (!response.ok) throw new Error();
+    } catch {
+      // The battle id stays the same, so a retry can't count twice.
+      setUnsaved((list) => [...list, vote]);
+    }
+  }
+
+  function next() {
+    stop();
+    setRevealed(null);
+    setPairs((now) => now.slice(1));
+    if (pairs.length <= 4) void refill();
+  }
+
+  function pick(winner: Song, loser: Song) {
+    setVotes((n) => n + 1);
+    if (signedIn) {
+      void save({ battleId: crypto.randomUUID(), winnerId: winner.id, loserId: loser.id });
+    }
+    if (blind) setRevealed(winner.id);
+    else next();
+  }
+
+  const pair = pairs[0];
+  const hidden = blind && !revealed;
+  // A preview that won't play shouldn't block a blind vote.
+  const enough = (s: Song) =>
+    (heard[s.id] ?? 0) >= BLIND_SECONDS || (trackId === s.id && status === "failed");
+  const canPick = !hidden || (pair?.every(enough) ?? false);
+
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={blind}
+            disabled={revealed !== null}
+            onChange={(e) => setBlind(e.target.checked)}
+            className="size-5"
+          />
+          Blind mode
+        </label>
+        <p aria-live="polite" className="text-sm opacity-70">
+          {votes === 0 ? "" : votes === 1 ? "1 battle" : `${votes} battles`}
+        </p>
+      </div>
+
+      {!signedIn && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+          <p>Have a go. Sign in to save your votes and rate songs.</p>
+          <GoogleSignIn />
+        </div>
+      )}
+      {unsaved.length > 0 && (
+        <div role="alert" className="mb-4 flex items-center justify-between gap-3 text-sm">
+          <p>
+            {unsaved.length === 1 ? "1 vote wasn't saved." : `${unsaved.length} votes weren't saved.`}
+          </p>
+          <button
+            type="button"
+            onClick={() => unsaved.forEach((v) => void save(v))}
+            className="min-h-11 rounded-full border px-4 font-medium"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+      {pair ? (
+        <>
+          {hidden && (
+            <p className="mb-3 text-sm">
+              Play {BLIND_SECONDS} seconds of each song to unlock your vote.
+            </p>
+          )}
+          <ul key={keyOf(pair)} className="grid gap-4 sm:grid-cols-2">
+            {pair.map((song, i) => (
+              <SongCard
+                key={song.id}
+                song={song.id in stars ? { ...song, stars: stars[song.id] } : song}
+                letter={i === 0 ? "A" : "B"}
+                hidden={hidden}
+                canPick={canPick}
+                picked={revealed && revealed === song.id ? true : revealed ? false : null}
+                signedIn={signedIn}
+                onPick={() => pick(song, pair[1 - i])}
+                onRated={(value) => setStars((s) => ({ ...s, [song.id]: value }))}
+              />
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={next}
+            className="mt-4 min-h-11 w-full rounded-full border px-4 text-sm font-medium"
+          >
+            {revealed ? "Next battle" : "Skip this pair"}
+          </button>
+        </>
+      ) : loadFailed || noMore ? (
+        <div>
+          <p>
+            {noMore
+              ? "You've battled every pair we have. More songs are on the way."
+              : "Couldn't load more songs."}
+          </p>
+          <button
+            type="button"
+            onClick={() => void refill()}
+            className="mt-3 min-h-11 rounded-full border px-4 text-sm font-medium"
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        <p>Loading songs…</p>
+      )}
+    </>
+  );
+}

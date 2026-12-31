@@ -170,7 +170,7 @@ export function ReviewList({ tracks }: { tracks: ReviewTrack[] }) {
             )}
             <p className="mt-4 text-sm">{t.tasting_notes.pitch}</p>
             <p className="mt-2 text-sm">
-              <strong>Listen for:</strong> {t.tasting_notes.listen_for}
+              <strong>Listen for:</strong> {withItalics(t.tasting_notes.listen_for)}
             </p>
             <p className="mt-2 text-sm opacity-70">
               {t.tasting_notes.palette.join(" · ")}
