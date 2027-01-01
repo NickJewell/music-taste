@@ -6,22 +6,17 @@ import { z } from "zod";
 import { PlayCircle, StopOnLeave } from "@/components/preview-player";
 import { DiveButton } from "@/components/dive-button";
 import { Verdict } from "@/components/rerate";
+import { ScoreScales } from "@/components/scores";
 import { SongLinks } from "@/components/song-links";
 import { StarRating } from "@/components/star-rating";
 import { Thread, type ThreadSong } from "@/components/thread";
+import type { Scores } from "@/lib/axes";
 import { artwork, genreName, titleFit, withItalics } from "@/lib/format";
 import { getSecondThoughts } from "@/lib/second-thoughts";
 import { getMyStars, getViewer } from "@/lib/viewer";
 
 type Bridge = { track_id: string; tracks: ThreadSong };
 type BridgeLink = { reason: string; similarity: number | null; a: Bridge; b: Bridge };
-
-const SCORES = [
-  ["production_warmth", "Warm sound"],
-  ["rhythmic_drive", "Drive"],
-  ["harmonic_complexity", "Rich chords"],
-  ["dynamic_contrast", "Loud and quiet"],
-] as const;
 
 const THREADS = 4;
 
@@ -45,7 +40,7 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
     supabase
       .from("tracks")
       .select(
-        "id, itunes_track_id, artist, title, album, artwork_url, preview_url, scene_family, scene_lineage, knowledge_confidence, axes, tasting_notes, overview, track_genres(is_primary, strength, genres(id, name))",
+        "id, itunes_track_id, artist, title, album, artwork_url, preview_url, scene_family, scene_lineage, knowledge_confidence, axes, sonic_textures, structural_hook, listening_context, tasting_notes, overview, track_genres(is_primary, strength, genres(id, name))",
       )
       .eq("id", id)
       .returns<
@@ -60,7 +55,10 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
           scene_family: string | null;
           scene_lineage: string | null;
           knowledge_confidence: string | null;
-          axes: Record<string, number | null>;
+          axes: Partial<Scores> | null;
+          sonic_textures: string[] | null;
+          structural_hook: string | null;
+          listening_context: string | null;
           tasting_notes: { pitch?: string; listen_for?: string; palette?: string[] } | null;
           overview: string | null;
           track_genres: { is_primary: boolean; strength: string; genres: { id: number; name: string } }[];
@@ -87,7 +85,7 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
   if (mine?.error) console.error("Loading my rating failed:", mine.error);
 
   const ids = (bridges.data ?? []).map((b) => b.id).join(",");
-  const other = "track_id, tracks(id, artist, title, artwork_url, preview_url, scene_family)";
+  const other = "track_id, tracks(id, artist, title, artwork_url, preview_url, scene_family, axes)";
   const [links, better] = await Promise.all([
     ids
       ? supabase
@@ -205,20 +203,27 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
           <DiveButton trackId={song.id} signedIn={userId !== null} label="Start a dive" />
         </section>
 
-        <dl className="space-y-2.5 text-sm">
-          {SCORES.map(([key, label]) => {
-            const score = song.axes[key];
-            return score == null ? null : (
-              <div key={key} className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-3">
-                <dt>{label}</dt>
-                <dd className="h-2 rounded-full bg-off">
-                  <span className="sr-only">{score} out of 10</span>
-                  <span aria-hidden className="block h-2 rounded-full bg-accent" style={{ width: `${score * 10}%` }} />
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
+        <section className="ruled">
+          <h2 className="text-2xl leading-tight font-extrabold">How it sounds</h2>
+          {song.structural_hook && <p className="mt-1 mb-4 leading-snug">{withItalics(song.structural_hook)}</p>}
+          <ScoreScales scores={song.axes} />
+          {(song.sonic_textures?.length || song.listening_context) && (
+            <dl className="mt-4 space-y-2 text-sm leading-snug">
+              {song.sonic_textures?.length ? (
+                <div>
+                  <dt className="font-bold">In the mix</dt>
+                  <dd className="text-muted">{song.sonic_textures.join(" · ")}</dd>
+                </div>
+              ) : null}
+              {song.listening_context && (
+                <div>
+                  <dt className="font-bold">Good for</dt>
+                  <dd className="text-muted">{song.listening_context}</dd>
+                </div>
+              )}
+            </dl>
+          )}
+        </section>
 
         {song.overview && (
           <div className="overview space-y-4 leading-relaxed">

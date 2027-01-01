@@ -1,4 +1,5 @@
 import "server-only";
+import { forYouName, today } from "@/lib/format";
 import { getRecommendations } from "@/lib/recommendations";
 import type { getViewer } from "@/lib/viewer";
 
@@ -25,11 +26,17 @@ export const AUTOMATIC = {
 export type AutomaticId = keyof typeof AUTOMATIC;
 export const isAutomatic = (id: string): id is AutomaticId => Object.hasOwn(AUTOMATIC, id);
 
-export async function getAutomatic({ supabase, userId }: Viewer, id: AutomaticId): Promise<PlaylistSong[]> {
+/** The songs, and what to call a copy of them. */
+export async function getAutomatic(
+  { supabase, userId }: Viewer,
+  id: AutomaticId,
+): Promise<{ songs: PlaylistSong[]; copyName: string }> {
   let ids: string[];
+  let copyName: string;
   if (id === "for-you") {
     const { list } = await getRecommendations(supabase, userId!);
     ids = list?.recommendations.map((r) => r.track.id) ?? [];
+    copyName = list ? forYouName(list.created_at) : AUTOMATIC[id].name;
   } else {
     const { data, error } = await supabase
       .from("personal_rankings")
@@ -40,11 +47,12 @@ export async function getAutomatic({ supabase, userId }: Viewer, id: AutomaticId
       .limit(25);
     if (error) throw new Error(`Loading the top 25 failed: ${error.message}`);
     ids = data.map((r) => r.track_id);
+    copyName = `${AUTOMATIC[id].name}, ${today()}`;
   }
-  if (!ids.length) return [];
+  if (!ids.length) return { songs: [], copyName };
   const { data, error } = await supabase.from("tracks").select(SONG).in("id", ids).returns<PlaylistSong[]>();
   if (error) throw new Error(`Loading songs failed: ${error.message}`);
-  return data.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
+  return { songs: data.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)), copyName };
 }
 
 /** The user's playlists, the last changed first. */

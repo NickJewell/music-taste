@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Stars } from "@/components/stars";
 import { DEFAULT_LOOK, isLook, LOOK_KEY, LOOKS, type Look } from "@/lib/look";
 
@@ -24,6 +24,52 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener(CHANGED, onChange);
 }
 
+function remember(look: Look) {
+  try {
+    localStorage.setItem(LOOK_KEY, look);
+  } catch {
+    // Private browsing can refuse storage. The look still changes until the app is closed.
+  }
+}
+
+/** When a look was last picked here, and how many picks are still being saved. */
+let pickedAt = 0;
+let saving = 0;
+let queue = Promise.resolve();
+
+/** Saves to the account, one pick at a time so the last one sticks. Says whether it worked. */
+function save(look: Look): Promise<boolean> {
+  saving++;
+  pickedAt = Date.now();
+  const sent = queue.then(async () => {
+    const response = await fetch("/api/look", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ look }),
+    }).catch(() => null);
+    return response?.ok ?? false;
+  });
+  queue = sent.then(() => {
+    saving--;
+  });
+  return sent;
+}
+
+/** Follows the look saved to the account, unless one was picked here since we asked for it. */
+export function matchAccount(look: unknown, askedAt: number) {
+  if (saving || pickedAt >= askedAt) return;
+  if (isLook(look)) {
+    if (look !== currentLook()) apply(look);
+    remember(look);
+    return;
+  }
+  // Nothing saved yet, so start with what this device already uses.
+  try {
+    const mine = localStorage.getItem(LOOK_KEY);
+    if (isLook(mine)) void save(mine);
+  } catch {}
+}
+
 /** Colours the browser's own bar to match, and follows a change made in another tab. */
 export function LookSync() {
   useEffect(() => {
@@ -40,13 +86,12 @@ export function LookSync() {
 export function LookPicker() {
   const look = useSyncExternalStore(subscribe, currentLook, () => null);
 
-  function choose(next: Look) {
+  const [failed, setFailed] = useState(false);
+
+  async function choose(next: Look) {
     apply(next);
-    try {
-      localStorage.setItem(LOOK_KEY, next);
-    } catch {
-      // Private browsing can refuse storage. The look still changes until the app is closed.
-    }
+    remember(next);
+    setFailed(!(await save(next)));
   }
 
   return (
@@ -71,7 +116,7 @@ export function LookPicker() {
               name="look"
               value={key}
               checked={look === key}
-              onChange={() => choose(key)}
+              onChange={() => void choose(key)}
               className="sr-only"
             />
             <span className="flex items-baseline justify-between gap-2">
@@ -103,6 +148,11 @@ export function LookPicker() {
           </label>
         ))}
       </div>
+      {failed && (
+        <p role="alert" className="mt-3 text-sm">
+          That&apos;s changed here, but it wasn&apos;t saved to your account. Pick it again to retry.
+        </p>
+      )}
     </fieldset>
   );
 }

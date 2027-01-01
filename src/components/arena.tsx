@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { GoogleSignIn } from "@/components/google-sign-in";
 import { PlayCircle, usePreview } from "@/components/preview-player";
+import { Traits } from "@/components/scores";
 import { StarRating } from "@/components/star-rating";
 import { titleFit } from "@/lib/format";
 import type { Pair, Song } from "@/lib/battles";
@@ -79,7 +80,12 @@ function SongCard({
             picked && <p className="battle-pick shrink-0 font-extrabold text-accent">Your pick</p>
           )}
         </div>
-        {!hidden && <p className="note battle-note line-clamp-2 text-sm leading-snug sm:line-clamp-none">{song.pitch}</p>}
+        {!hidden && (
+          <div className="battle-words">
+            <p className="note battle-note line-clamp-2 text-sm leading-snug sm:line-clamp-none">{song.pitch}</p>
+            <Traits scores={song.axes} className="mt-1.5" />
+          </div>
+        )}
         {signedIn && !hidden && (
           <div className="battle-stars mt-auto">
             <StarRating

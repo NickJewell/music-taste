@@ -36,7 +36,7 @@ export default function SettingsPage() {
       </header>
       <section>
         <h2 className="text-lg font-extrabold">Style</h2>
-        <p className="mt-1 mb-4 text-sm text-muted">Changes straight away and is remembered on this device.</p>
+        <p className="mt-1 mb-4 text-sm text-muted">Changes straight away. Sign in and your other devices will match.</p>
         <LookPicker />
       </section>
       <section className="mt-8">

@@ -1,5 +1,6 @@
 import "server-only";
 import { createServiceClient } from "@/lib/supabase/service";
+import type { Scores } from "@/lib/axes";
 import type { getViewer } from "@/lib/viewer";
 
 type Supabase = Awaited<ReturnType<typeof getViewer>>["supabase"];
@@ -8,7 +9,7 @@ export type Recommendation = {
   position: number;
   source: "liked" | "winner" | "bridge";
   reason: string | null;
-  track: Because & { preview_url: string; tasting_notes: { pitch?: string } | null };
+  track: Because & { preview_url: string; tasting_notes: { pitch?: string } | null; axes: Partial<Scores> | null };
   because: Because;
 };
 type List = { created_at: string; recommendations: Recommendation[] };
@@ -20,7 +21,7 @@ async function latestList(supabase: Supabase, userId: string) {
   const { data, error } = await supabase
     .from("recommendation_lists")
     .select(
-      "created_at, recommendations(position, source, reason, track:tracks!recommendations_track_id_fkey(id, artist, title, artwork_url, preview_url, tasting_notes), because:tracks!recommendations_because_track_id_fkey(id, artist, title, artwork_url))",
+      "created_at, recommendations(position, source, reason, track:tracks!recommendations_track_id_fkey(id, artist, title, artwork_url, preview_url, tasting_notes, axes), because:tracks!recommendations_because_track_id_fkey(id, artist, title, artwork_url))",
     )
     .eq("user_id", userId)
     .order("created_at", { ascending: false })

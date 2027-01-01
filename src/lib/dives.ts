@@ -26,7 +26,7 @@ const settle = <T extends Pick<Dive, "status" | "created_at">>(dive: T, found: n
 
 /** One of the viewer's own dives. Row-level security hides everybody else's. */
 export async function getDive(supabase: Supabase, id: string): Promise<Dive | null> {
-  const song = "id, artist, title, artwork_url, preview_url, scene_family";
+  const song = "id, artist, title, artwork_url, preview_url, scene_family, axes";
   const { data, error } = await supabase
     .from("dives")
     .select(

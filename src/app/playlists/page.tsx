@@ -47,7 +47,7 @@ async function Playlists() {
     }),
     ...(Object.keys(AUTOMATIC) as AutomaticId[]).map((id) =>
       getAutomatic(viewer, id).then(
-        (songs) => ({ id, name: AUTOMATIC[id].name, count: songs.length, covers: songs.flatMap((s) => s.artwork_url ?? []).slice(0, 4) }),
+        ({ songs }) => ({ id, name: AUTOMATIC[id].name, count: songs.length, covers: songs.flatMap((s) => s.artwork_url ?? []).slice(0, 4) }),
         (error) => {
           console.error(error);
           return null;

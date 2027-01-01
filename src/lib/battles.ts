@@ -1,4 +1,5 @@
 import "server-only";
+import type { Scores } from "@/lib/axes";
 import { allRows } from "@/lib/all-rows";
 import { choosePairs } from "@/lib/pairing";
 import type { getViewer } from "@/lib/viewer";
@@ -10,6 +11,7 @@ export type Song = {
   artwork_url: string | null;
   preview_url: string;
   pitch: string;
+  axes: Partial<Scores> | null;
   stars: number | null;
 };
 export type Pair = [Song, Song];
@@ -82,7 +84,7 @@ export async function getBattlePairs(
 
   const details = await supabase
     .from("tracks")
-    .select("id, artist, title, artwork_url, preview_url, tasting_notes")
+    .select("id, artist, title, artwork_url, preview_url, tasting_notes, axes")
     .in("id", pairs.flat());
   if (details.error) throw new Error(`Loading songs failed: ${details.error.message}`);
 

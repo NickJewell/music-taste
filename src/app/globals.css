@@ -387,6 +387,7 @@ html[data-look="sleeve"] {
     padding: 1.25rem 0 0;
   }
   & .song-title {
+    padding-bottom: 0.12em;
     font-size: min(7rem, calc((100vw - 2.5rem) / (var(--longest) * 0.52)));
     line-height: 0.82;
     letter-spacing: -0.03em;
@@ -513,9 +514,11 @@ html[data-look="sleeve"] {
     height: 9rem;
     aspect-ratio: 1;
   }
-  & .battle-note {
+  & .battle-words {
     grid-area: note;
     align-self: start;
+  }
+  & .battle-note {
     -webkit-line-clamp: 4;
   }
   & .battle-pick {

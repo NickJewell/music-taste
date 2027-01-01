@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PlayCircle, usePreview } from "@/components/preview-player";
+import { ScoreScales } from "@/components/scores";
 import { SongLinks } from "@/components/song-links";
 import { StarRating } from "@/components/star-rating";
 import { artwork, withItalics } from "@/lib/format";
@@ -126,6 +127,10 @@ export function SongDrawer({
             )}
           </div>
         )}
+        <div>
+          <h3 className="mb-2 font-extrabold">How it sounds</h3>
+          <ScoreScales scores={song.axes} />
+        </div>
         {note && <SongLinks artist={song.artist} title={song.title} appleId={note.itunes_track_id} />}
 
         {songs.length > 1 && (

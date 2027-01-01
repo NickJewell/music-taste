@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { PlayCircle } from "@/components/preview-player";
+import { Traits } from "@/components/scores";
+import type { Scores } from "@/lib/axes";
 import { artwork } from "@/lib/format";
 
 export type ThreadSong = {
@@ -9,6 +11,7 @@ export type ThreadSong = {
   artwork_url: string | null;
   preview_url: string;
   scene_family: string | null;
+  axes: Partial<Scores> | null;
 };
 
 /** A song reached from another, on the coral line that joins them, with why it follows. */
@@ -52,6 +55,7 @@ export function Thread({
           </h3>
           <p className="mb-1.5 text-sm text-muted">{song.artist}</p>
           <p className="note text-sm leading-snug">{reason}</p>
+          <Traits scores={song.axes} className="mt-2" />
         </div>
         {children && <div className="card-pad col-span-2 px-3 py-2">{children}</div>}
       </div>

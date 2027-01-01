@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { PlayCircle, usePreview } from "@/components/preview-player";
 import { SavePlaylist } from "@/components/save-playlist";
 import { artwork } from "@/lib/format";
-import { asCsv, asText, fileName, sendPlaylist } from "@/lib/playlist-requests";
+import { asCsv, asText, fileName, sendPlaylist, SPOTLISTR } from "@/lib/playlist-requests";
 import type { Playlist, PlaylistSong } from "@/lib/playlists";
 
 const BUTTON = "min-h-11 rounded-full border border-muted px-5 text-sm font-bold disabled:opacity-40";
@@ -14,10 +14,10 @@ const BUTTON = "min-h-11 rounded-full border border-muted px-5 text-sm font-bold
 /** Ways to take a list elsewhere: paste it, or give the file to a transfer service. */
 function TakeAway({ name, songs }: { name: string; songs: PlaylistSong[] }) {
   const [said, setSaid] = useState("");
-  async function copy() {
+  async function copy(done: string) {
     try {
       await navigator.clipboard.writeText(asText(songs));
-      setSaid("Copied.");
+      setSaid(done);
     } catch {
       setSaid("Your browser wouldn't copy that. Try the CSV instead.");
     }
@@ -34,7 +34,17 @@ function TakeAway({ name, songs }: { name: string; songs: PlaylistSong[] }) {
   }
   return (
     <>
-      <button type="button" onClick={() => void copy()} className={BUTTON}>
+      {/* Spotlistr can't be sent a list, so copy it on the way there. A plain link, so phones don't block it. */}
+      <a
+        href={SPOTLISTR}
+        target="_blank"
+        rel="noreferrer"
+        onClick={() => void copy("List copied. Paste it into Spotlistr's box.")}
+        className="inline-flex min-h-11 items-center rounded-full bg-accent px-5 text-sm font-bold text-background"
+      >
+        Copy and open Spotlistr
+      </a>
+      <button type="button" onClick={() => void copy("Copied.")} className={BUTTON}>
         Copy list
       </button>
       <button type="button" onClick={download} className={BUTTON}>
@@ -138,7 +148,7 @@ export function PlaylistView({ playlist, about, copyName }: { playlist: Playlist
       </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {copyName && songs.length > 0 && <SavePlaylist name={copyName} trackIds={songs.map((s) => s.id)} label="Save a copy" />}
+        {copyName && songs.length > 0 && <SavePlaylist name={copyName} trackIds={songs.map((s) => s.id)} label="Save a copy" quiet />}
         {songs.length > 0 && <TakeAway name={name} songs={songs} />}
         {own && (
           <button
@@ -222,7 +232,7 @@ export function PlaylistView({ playlist, about, copyName }: { playlist: Playlist
       </ol>
       {songs.length > 0 && (
         <p className="mt-6 text-sm text-muted">
-          To hear these in Spotify or another service, give the CSV to a playlist transfer service. Check the matches, as some songs exist in several versions.
+          To put this in Spotify, open Spotlistr, paste the list and check its matches, as some songs exist in several versions. It can read the CSV too.
         </p>
       )}
     </>

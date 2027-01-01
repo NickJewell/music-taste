@@ -28,6 +28,9 @@ export function artwork(url: string, size: number) {
   return url.replace(/\/\d+x\d+bb\./, `/${size}x${size}bb.`);
 }
 
+/** What a saved For You list is called, such as "2027-01-01 For You", so they sort by date. */
+export const forYouName = (made: string) => `${new Date(made).toISOString().slice(0, 10)} For You`;
+
 /** A date for naming things, such as "1 January". Call it only after reading something live. */
 export const today = (date = new Date()) =>
   date.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });

@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { matchAccount } from "@/components/look-picker";
 
 const GAP = 90_000;
 
@@ -13,10 +14,12 @@ export function VisitTracker() {
   useEffect(() => {
     const note = () => {
       if (document.hidden || Date.now() - last.current < GAP) return;
-      last.current = Date.now();
+      const asked = Date.now();
+      last.current = asked;
       fetch("/api/visit", { method: "POST" })
-        .then((response) => {
+        .then(async (response) => {
           if (!response.ok) last.current = 0;
+          else if (response.status === 200) matchAccount((await response.json()).look, asked);
         })
         .catch(() => {
           last.current = 0;

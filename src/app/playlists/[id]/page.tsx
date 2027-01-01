@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { GoogleSignIn } from "@/components/google-sign-in";
 import { PlaylistView } from "@/components/playlist-view";
-import { today } from "@/lib/format";
 import { AUTOMATIC, getAutomatic, getPlaylist, isAutomatic } from "@/lib/playlists";
 import { getViewer } from "@/lib/viewer";
 
@@ -25,8 +24,8 @@ async function Load({ params }: { params: Promise<{ id: string }> }) {
   }
   if (automatic) {
     const { name, about } = AUTOMATIC[id];
-    const songs = await getAutomatic(viewer, id);
-    return <PlaylistView playlist={{ id, name, songs }} about={about} copyName={`${name}, ${today()}`} />;
+    const { songs, copyName } = await getAutomatic(viewer, id);
+    return <PlaylistView playlist={{ id, name, songs }} about={about} copyName={copyName} />;
   }
   const playlist = await getPlaylist(viewer.supabase, viewer.userId, id);
   if (!playlist) notFound();

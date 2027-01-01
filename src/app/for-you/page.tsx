@@ -5,8 +5,9 @@ import { GoogleSignIn } from "@/components/google-sign-in";
 import { PageHead } from "@/components/page-head";
 import { PlayCircle, StopOnLeave } from "@/components/preview-player";
 import { SavePlaylist } from "@/components/save-playlist";
+import { Traits } from "@/components/scores";
 import { StarRating } from "@/components/star-rating";
-import { artwork, today } from "@/lib/format";
+import { artwork, forYouName } from "@/lib/format";
 import { getRecommendations, type Recommendation } from "@/lib/recommendations";
 import { getMyStars, getViewer } from "@/lib/viewer";
 
@@ -71,6 +72,7 @@ function Pick({ pick, stars }: { pick: Recommendation; stars: Record<string, num
             </h2>
             <p className="text-sm text-muted">{track.artist}</p>
             <p className="note mt-1.5 text-sm leading-snug">{reason ?? track.tasting_notes?.pitch}</p>
+            <Traits scores={track.axes} className="mt-2" />
           </div>
         </div>
         {stars && (
@@ -138,7 +140,7 @@ async function Picks() {
       <p className="mb-6 text-sm text-muted">Picked on {date}. New songs arrive overnight.</p>
       <div className="-mt-3 mb-6 flex flex-wrap gap-2">
         <SavePlaylist
-          name={`For You, ${today(new Date(result.list.created_at))}`}
+          name={forYouName(result.list.created_at)}
           trackIds={result.list.recommendations.map((r) => r.track.id)}
           label="Save as a playlist"
         />

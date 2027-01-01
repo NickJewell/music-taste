@@ -13,3 +13,17 @@ export type AxisKey = (typeof AXES)[number]["key"];
 export type Scores = Record<AxisKey, number>;
 
 export const axis = (key: AxisKey) => AXES.find((a) => a.key === key)!;
+
+/** A low score here often means there's no voice or no words, so it isn't worth calling a trait. */
+const QUIET_LOWS: AxisKey[] = ["vocal_intimacy", "lyrical_irony"];
+
+/** The few words that best set a song apart: its most extreme scores, strongest first. */
+export const traits = (scores: Partial<Scores> | null | undefined, most = 3) =>
+  AXES.flatMap((a) => {
+    const score = scores?.[a.key];
+    if (score == null || (score > 3 && score < 8) || (score <= 3 && QUIET_LOWS.includes(a.key))) return [];
+    return { word: score > 5 ? a.high : a.low, pull: Math.abs(score - 5.5) };
+  })
+    .sort((a, b) => b.pull - a.pull)
+    .slice(0, most)
+    .map((t) => t.word);
