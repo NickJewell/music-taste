@@ -3,11 +3,30 @@ export type Candidate = {
   global_elo: number;
   /** The user's own score for it, or null if they haven't rated or battled it. */
   mine: number | null;
+  family: string | null;
+  /** Ids of the genres at the heart of the song. */
+  core: number[];
 };
 
 export const pairKey = (a: string, b: string) => [a, b].sort().join(":");
 
 const CLOSEST = 15;
+/** A contest between songs further apart than this is a foregone conclusion. */
+const FAIR_GAP = 150;
+/** One battle in this many leaves the genre, so songs from different genres can still be ranked together. */
+const LEAP_EVERY = 6;
+
+/** How alike two songs are in genre: 2 if they share a core genre, 1 for the same family, 0 if neither. */
+export const kinship = (a: Candidate, b: Candidate) =>
+  a.core.some((g) => b.core.includes(g)) ? 2 : a.family !== null && a.family === b.family ? 1 : 0;
+
+/** Keeps the songs from the same genre, or for a leap the songs from others. */
+const suited = <T extends Candidate>(song: Candidate, rivals: T[], leap: boolean) =>
+  rivals.filter((r) => kinship(song, r) > 0 !== leap);
+
+/** Picks a rival. Ones sharing a core genre come up more. */
+const pickRival = <T extends Candidate>(song: Candidate, rivals: T[], random: () => number) =>
+  weighted(rivals, (r) => (kinship(song, r) === 2 ? 3 : 1), random);
 
 // What a batch is made of. A contest is between two songs close together in the user's own
 // ranking, mostly near the top. A challenge puts a song they haven't ranked against one of
@@ -26,14 +45,15 @@ function shuffle<T>(items: T[], random: () => number) {
 }
 
 /**
- * Battles between songs with similar global ELO. Songs this user has battled least come
+ * Battles between songs with similar global ELO, in the same genre unless it's a leap. Songs this user has battled least come
  * first, pairs they've already battled are skipped, and no song appears twice in one batch.
  */
 function freshPairs(
   songs: Candidate[],
   battled: [string, string][],
   count: number,
-  random: () => number = Math.random,
+  random: () => number,
+  isLeap: (i: number) => boolean,
 ): [string, string][] {
   const done = new Set(battled.map(([a, b]) => pairKey(a, b)));
   const times = new Map<string, number>();
@@ -47,16 +67,18 @@ function freshPairs(
   for (const first of [...pool]) {
     if (pairs.length === count) break;
     if (!pool.includes(first)) continue;
-    const rivals = pool
-      .filter((s) => s.id !== first.id && !done.has(pairKey(first.id, s.id)))
+    const open = pool.filter((s) => s.id !== first.id && !done.has(pairKey(first.id, s.id)));
+    const fitting = suited(first, open, isLeap(pairs.length));
+    // Better a battle outside the genre than none.
+    const rivals = (fitting.length ? fitting : open)
       .sort(
         (a, b) =>
           Math.abs(a.global_elo - first.global_elo) -
           Math.abs(b.global_elo - first.global_elo),
       )
       .slice(0, CLOSEST);
-    if (rivals.length === 0) continue;
-    const second = rivals[Math.floor(random() * rivals.length)];
+    const second = pickRival(first, rivals, random);
+    if (!second) continue;
     pairs.push(random() < 0.5 ? [first.id, second.id] : [second.id, first.id]);
     pool = pool.filter((s) => s !== first && s !== second);
   }
@@ -70,7 +92,10 @@ function weighted<T>(items: T[], weight: (item: T, i: number) => number, random:
   return items.find((_, i) => (left -= weights[i]) < 0) ?? items.at(-1);
 }
 
-/** Picks the next battles so that a user's best songs keep having to defend their places. */
+/**
+ * Picks the next battles so that a user's best songs keep having to defend their places.
+ * Most are between songs of the same genre, with the odd leap outside it.
+ */
 export function choosePairs(
   songs: Candidate[],
   battled: [string, string][],
@@ -83,9 +108,11 @@ export function choosePairs(
 
   // Shuffled first, so songs on the same score aren't always in the same order.
   const ranked = shuffle(songs, random)
-    .flatMap((s) => (s.mine === null ? [] : [{ id: s.id, score: s.mine }]))
+    .flatMap((s) => (s.mine === null ? [] : [{ ...s, score: s.mine }]))
     .sort((a, b) => b.score - a.score);
-  if (ranked.length < RANKED_ENOUGH) return freshPairs(songs, battled, count, random);
+  const offset = Math.floor(random() * LEAP_EVERY);
+  const isLeap = (i: number) => i % LEAP_EVERY === offset;
+  if (ranked.length < RANKED_ENOUGH) return freshPairs(songs, battled, count, random, isLeap);
 
   const used = new Set<string>();
   const place = new Map(ranked.map((s, i) => [s.id, i]));
@@ -105,23 +132,27 @@ export function choosePairs(
     const first =
       kind === "fresh" ? undefined : weighted(ranked.filter((s) => free(s.id)), chance, random);
     if (first && kind === "contest") {
-      const rivals = ranked
-        .filter((s) => free(s.id, first.id))
-        .sort((a, b) => Math.abs(a.score - first.score) - Math.abs(b.score - first.score))
+      const gap = (s: { score: number }) => Math.abs(s.score - first.score);
+      const rivals = suited(first, ranked, isLeap(i))
+        .filter((s) => free(s.id, first.id) && gap(s) <= FAIR_GAP)
+        .sort((a, b) => gap(a) - gap(b))
         .slice(0, CONTENDERS);
-      if (rivals.length > 0) {
-        add(first.id, rivals[Math.floor(random() * rivals.length)].id);
+      const rival = pickRival(first, rivals, random);
+      if (rival) {
+        add(first.id, rival.id);
         continue;
       }
     }
-    if (first && kind === "challenge") {
+    // Also where a contest ends up when no ranked song of its genre is a fair match.
+    if (first) {
       const unknown = songs.filter((s) => s.mine === null && free(s.id, first.id));
-      if (unknown.length > 0) {
-        add(first.id, unknown[Math.floor(random() * unknown.length)].id);
+      const rival = pickRival(first, suited(first, unknown, isLeap(i)), random);
+      if (rival) {
+        add(first.id, rival.id);
         continue;
       }
     }
-    const [pair] = freshPairs(songs.filter((s) => free(s.id)), battled, 1, random);
+    const [pair] = freshPairs(songs.filter((s) => free(s.id)), battled, 1, random, () => isLeap(i));
     if (pair) add(...pair);
   }
   return pairs;

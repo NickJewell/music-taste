@@ -27,3 +27,7 @@ export const genreName = (s: string) =>
 export function artwork(url: string, size: number) {
   return url.replace(/\/\d+x\d+bb\./, `/${size}x${size}bb.`);
 }
+
+/** A date for naming things, such as "1 January". Call it only after reading something live. */
+export const today = (date = new Date()) =>
+  date.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });

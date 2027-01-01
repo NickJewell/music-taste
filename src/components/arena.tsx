@@ -87,6 +87,7 @@ function SongCard({
               trackId={song.id}
               title={song.title}
               initial={song.stars}
+              playlists={false}
               onSaved={onRated}
             />
           </div>

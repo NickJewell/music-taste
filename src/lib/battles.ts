@@ -19,15 +19,24 @@ export async function getBattlePairs(
   count = 6,
 ): Promise<Pair[]> {
   const { supabase, userId } = viewer;
-  const [tracks, battles, ranking] = await Promise.all([
-    allRows<{ id: string; global_elo: number; axes: Record<string, number | null> }>(
+  const [tracks, genres, battles, ranking] = await Promise.all([
+    allRows<{ id: string; global_elo: number; scene_family: string | null; axes: Record<string, number | null> }>(
       "tracks",
       (from, to) =>
         supabase
           .from("tracks")
-          .select("id, global_elo, axes", { count: "exact" })
+          .select("id, global_elo, scene_family, axes", { count: "exact" })
           .order("id")
           .range(from, to),
+    ),
+    allRows<{ track_id: string; genre_id: number }>("core genres", (from, to) =>
+      supabase
+        .from("track_genres")
+        .select("track_id, genre_id", { count: "exact" })
+        .eq("strength", "core")
+        .order("track_id")
+        .order("genre_id")
+        .range(from, to),
     ),
     userId
       ? supabase
@@ -53,12 +62,17 @@ export async function getBattlePairs(
   if (battles.error) throw new Error(`Loading battles failed: ${battles.error.message}`);
 
   const mine = new Map(ranking.map((r) => [r.track_id, r]));
-  // Songs with blank scores can't teach us anything about taste.
-  const ready = tracks.filter((t) => Object.values(t.axes).every((v) => v !== null));
+  const core = new Map<string, number[]>();
+  for (const g of genres) core.set(g.track_id, [...(core.get(g.track_id) ?? []), g.genre_id]);
+  // Songs with blank scores can't teach us anything about taste, and nobody wants to sit through
+  // one they hate.
+  const ready = tracks.filter((t) => Number(mine.get(t.id)?.stars ?? 1) > 0 && Object.values(t.axes).every((v) => v !== null));
   const pairs = choosePairs(
     ready.map((t) => ({
       id: t.id,
       global_elo: t.global_elo,
+      family: t.scene_family,
+      core: core.get(t.id) ?? [],
       mine: mine.has(t.id) ? Number(mine.get(t.id)!.score) : null,
     })),
     battles.data.map((b) => [b.winner_track_id, b.loser_track_id]),

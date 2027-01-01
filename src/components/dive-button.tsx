@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GoogleSignIn } from "@/components/google-sign-in";
 
 /** Starts a dive from a song and goes to it. */
@@ -9,6 +9,9 @@ export function useDive() {
   const router = useRouter();
   const [starting, setStarting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Next.js keeps the page we leave, as it was, for the Back button. So tidy up on the way out.
+  useEffect(() => () => setStarting(null), []);
 
   async function start(song: { trackId: string } | { appleId: string }, again = false) {
     if (starting) return;

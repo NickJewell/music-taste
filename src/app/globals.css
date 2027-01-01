@@ -288,9 +288,16 @@ html[data-look="liner"] {
     /* The stars fill the column, with taller taps to make up for being narrower. */
     & .battle-stars fieldset {
       width: 100%;
-      padding-block: 0.3125rem;
     }
-    & .battle-stars fieldset > span {
+    & .battle-stars fieldset > div {
+      flex: 1;
+      padding-block: 0.5rem;
+    }
+    & .battle-stars .hate {
+      width: 1.75rem;
+      height: auto;
+    }
+    & .battle-stars fieldset > div > span {
       width: 100%;
       height: auto;
       aspect-ratio: 5;

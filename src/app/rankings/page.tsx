@@ -3,9 +3,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { GoogleSignIn } from "@/components/google-sign-in";
 import { PageHead } from "@/components/page-head";
+import { StopOnLeave } from "@/components/preview-player";
+import { SecondThoughts } from "@/components/rerate";
+import { Skull } from "@/components/skull";
 import { Stars } from "@/components/stars";
 import { allRows } from "@/lib/all-rows";
 import { artwork } from "@/lib/format";
+import { getSecondThoughts } from "@/lib/second-thoughts";
 import { getViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Your ranking" };
@@ -20,7 +24,8 @@ type Track = {
 };
 
 async function Ranking() {
-  const { supabase, userId } = await getViewer();
+  const viewer = await getViewer();
+  const { supabase, userId } = viewer;
   if (!userId) {
     return (
       <div className="space-y-4">
@@ -47,12 +52,17 @@ async function Ranking() {
         .order("id")
         .range(from, to),
     ),
+    // The ranking matters more, so it shows with or without these.
+    getSecondThoughts(viewer).catch((error) => {
+      console.error(error);
+      return [];
+    }),
   ]).catch((error) => {
     console.error(error);
     return null;
   });
   if (!loaded) return <p role="alert">Couldn&apos;t load your ranking right now.</p>;
-  const [ranking, tracks] = loaded;
+  const [ranking, tracks, thoughts] = loaded;
 
   const byId = new Map(tracks.map((t) => [t.id, t]));
   const songs = ranking.flatMap((r) => {
@@ -77,10 +87,15 @@ async function Ranking() {
   const [first, ...rest] = songs;
   return (
     <>
+      <StopOnLeave />
       <p className="mb-4 text-sm text-muted">
         {battles === 1 ? "1 battle" : `${battles} battles`},{" "}
         {rated === 1 ? "1 song rated" : `${rated} songs rated`}
       </p>
+      <Link href="/playlists/top-25" className="-mt-3 inline-flex min-h-11 items-center text-sm font-bold text-accent">
+        Your top 25 as a playlist
+      </Link>
+      <SecondThoughts thoughts={thoughts} />
       <Link
         href={`/songs/${first.id}`}
         data-block="7"
@@ -97,7 +112,7 @@ async function Ranking() {
           <span className="text-sm text-muted">{first.artist}</span>
           <span className="text-sm text-muted">{Math.round(first.score)} points</span>
           {first.stars !== null && (
-            <Stars value={first.stars} label={`${first.stars} stars`} className="mt-1 h-5 w-25" />
+            first.stars === 0 ? <Skull label="Hated" className="mt-1 size-6" /> : <Stars value={first.stars} label={`${first.stars} stars`} className="mt-1 h-5 w-25" />
           )}
         </span>
       </Link>
@@ -119,7 +134,7 @@ async function Ranking() {
               <span className="rank-meta mt-2 flex items-center justify-between gap-1">
                 <span className="display rank-no text-sm font-extrabold">{i + 2}</span>
                 {song.stars !== null && (
-                  <Stars value={song.stars} label={`${song.stars} stars`} className="rank-stars h-3.5 w-17.5" />
+                  song.stars === 0 ? <Skull label="Hated" className="size-5" /> : <Stars value={song.stars} label={`${song.stars} stars`} className="rank-stars h-3.5 w-17.5" />
                 )}
               </span>
               <span className="display rank-title mt-1 block text-sm leading-tight font-bold">{song.title}</span>

@@ -5,10 +5,12 @@ import { Suspense } from "react";
 import { z } from "zod";
 import { PlayCircle, StopOnLeave } from "@/components/preview-player";
 import { DiveButton } from "@/components/dive-button";
+import { Verdict } from "@/components/rerate";
 import { SongLinks } from "@/components/song-links";
 import { StarRating } from "@/components/star-rating";
 import { Thread, type ThreadSong } from "@/components/thread";
 import { artwork, genreName, titleFit, withItalics } from "@/lib/format";
+import { getSecondThoughts } from "@/lib/second-thoughts";
 import { getMyStars, getViewer } from "@/lib/viewer";
 
 type Bridge = { track_id: string; tracks: ThreadSong };
@@ -39,7 +41,7 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
 
   const viewer = await getViewer();
   const { supabase, userId } = viewer;
-  const [track, bridges, mine, stars] = await Promise.all([
+  const [track, bridges, mine, stars, [thought]] = await Promise.all([
     supabase
       .from("tracks")
       .select(
@@ -73,6 +75,10 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
     getMyStars(viewer).catch((error) => {
       console.error("Loading my stars failed:", error);
       return null;
+    }),
+    getSecondThoughts(viewer, id).catch((error) => {
+      console.error(error);
+      return [];
     }),
   ]);
   if (track.error) throw new Error(`Loading a song failed: ${track.error.message}`);
@@ -149,13 +155,13 @@ async function Song({ params }: { params: Promise<{ id: string }> }) {
         </header>
 
         {userId && !mine?.error && (
-          <section
-            aria-label="Your verdict"
-            className="flex flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-panel px-4 py-1.5"
-          >
-            <StarRating trackId={song.id} title={song.title} initial={mine?.data?.stars == null ? null : Number(mine.data.stars)} />
-            {rank && <p className="py-1 text-sm font-bold">No. {rank} for you</p>}
-          </section>
+          <Verdict
+            trackId={song.id}
+            title={song.title}
+            initial={mine?.data?.stars == null ? null : Number(mine.data.stars)}
+            rank={rank}
+            thought={thought ?? null}
+          />
         )}
 
         {song.tasting_notes?.pitch && (

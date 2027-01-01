@@ -4,8 +4,9 @@ import { Suspense } from "react";
 import { GoogleSignIn } from "@/components/google-sign-in";
 import { PageHead } from "@/components/page-head";
 import { PlayCircle, StopOnLeave } from "@/components/preview-player";
+import { SavePlaylist } from "@/components/save-playlist";
 import { StarRating } from "@/components/star-rating";
-import { artwork } from "@/lib/format";
+import { artwork, today } from "@/lib/format";
 import { getRecommendations, type Recommendation } from "@/lib/recommendations";
 import { getMyStars, getViewer } from "@/lib/viewer";
 
@@ -135,6 +136,16 @@ async function Picks() {
     <>
       <StopOnLeave />
       <p className="mb-6 text-sm text-muted">Picked on {date}. New songs arrive overnight.</p>
+      <div className="-mt-3 mb-6 flex flex-wrap gap-2">
+        <SavePlaylist
+          name={`For You, ${today(new Date(result.list.created_at))}`}
+          trackIds={result.list.recommendations.map((r) => r.track.id)}
+          label="Save as a playlist"
+        />
+        <Link href="/playlists/for-you" className="inline-flex min-h-11 items-center rounded-full border border-muted px-5 text-sm font-bold">
+          Copy or export
+        </Link>
+      </div>
       <ol className="blocks space-y-8">
         {result.list.recommendations.map((pick) => (
           <Pick key={pick.track.id} pick={pick} stars={stars} />

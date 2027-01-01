@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { DiveButton } from "@/components/dive-button";
 import { Holding } from "@/components/holding";
 import { PlayCircle, usePreview } from "@/components/preview-player";
+import { SavePlaylist } from "@/components/save-playlist";
 import { StarRating } from "@/components/star-rating";
 import { Thread } from "@/components/thread";
 import { artwork } from "@/lib/format";
@@ -115,6 +116,9 @@ export function DiveView({ initial, stars }: { initial: Dive; stars: Record<stri
       {!working && (
         <div className="mt-6 flex flex-wrap items-center gap-3">
           {track && <DiveButton trackId={track.id} label={songs.length ? "Find more like these" : "Try again"} again />}
+          {track && songs.length > 0 && (
+            <SavePlaylist name={`Dive: ${track.title}`} trackIds={[track.id, ...songs.map((s) => s.track.id)]} label="Save as a playlist" quiet />
+          )}
           <Link href="/dive" className="inline-flex min-h-11 items-center rounded-full border border-muted px-5 text-sm font-bold">
             Dive from another song
           </Link>

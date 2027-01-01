@@ -2,10 +2,10 @@ import { z } from "zod";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getViewer } from "@/lib/viewer";
 
-// stars: null removes the rating.
+// stars: null removes the rating, and 0 is the skull.
 const Rating = z.object({
   trackId: z.uuid(),
-  stars: z.number().min(0.5).max(5).multipleOf(0.5).nullable(),
+  stars: z.number().min(0).max(5).multipleOf(0.5).nullable(),
 });
 
 export async function POST(request: Request) {

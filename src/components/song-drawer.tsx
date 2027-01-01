@@ -55,7 +55,8 @@ export function SongDrawer({
   return (
     <dialog
       ref={dialog}
-      onClose={onClose}
+      // React also passes on the closing of any dialog opened from inside this one.
+      onClose={(e) => e.target === e.currentTarget && onClose()}
       // A tap on the dimmed page behind lands on the dialog itself.
       onClick={(e) => e.target === e.currentTarget && dialog.current?.close()}
       aria-labelledby="drawer-title"
